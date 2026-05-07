@@ -1,0 +1,216 @@
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var sanPhams = ViewBag.SanPhams as IEnumerable<SanPham> ?? Enumerable.Empty<SanPham>();
+    var danhMucs = ViewBag.DanhMucs as IEnumerable<DanhMuc> ?? Enumerable.Empty<DanhMuc>();
+    var keyword = ViewBag.Keyword as string ?? "";
+    object? danhMucView = ViewBag.DanhMuc;
+    int? selectedCategory = danhMucView is int value ? value : null;
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string InputDecimal(decimal value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Quản lý</p>
+        <h2 class="nv-page-title">Sản phẩm</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto_auto]" asp-area="NhanVien" asp-controller="SanPham" asp-action="Index" method="get">
+        <input class="nv-input min-w-[16rem]" name="keyword" value="@keyword" type="search" placeholder="Tìm tên sản phẩm..." />
+        <select class="nv-select" name="danhMuc">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var danhMuc in danhMucs)
+            {
+                if (selectedCategory == danhMuc.MaDanhMuc)
+                {
+                    <option value="@danhMuc.MaDanhMuc" selected>@danhMuc.TenDanhMuc</option>
+                }
+                else
+                {
+                    <option value="@danhMuc.MaDanhMuc">@danhMuc.TenDanhMuc</option>
+                }
+            }
+        </select>
+        <button class="nv-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="nv-card mb-6 p-4 sm:p-5">
+    <div class="mb-4">
+        <p class="mb-2 text-xs font-black uppercase tracking-[.16em] text-[#60746c]">Dữ liệu SQL Server</p>
+        <h3 class="text-xl font-black uppercase">Thêm sản phẩm</h3>
+        <p class="mt-2 text-sm font-bold text-[#60746c]">Sản phẩm lưu vào bảng `SanPham`; size và topping đang đọc từ các bảng liên kết.</p>
+    </div>
+    <form class="grid gap-3 lg:grid-cols-4" asp-area="NhanVien" asp-controller="SanPham" asp-action="Luu" method="post" enctype="multipart/form-data">
+        <input class="nv-input lg:col-span-2" name="tenSanPham" placeholder="Tên sản phẩm" required />
+        <select class="nv-select" name="maDanhMuc" required>
+            @foreach (var danhMuc in danhMucs)
+            {
+                <option value="@danhMuc.MaDanhMuc">@danhMuc.TenDanhMuc</option>
+            }
+        </select>
+        <input class="nv-input" name="giaGoc" type="number" min="0" step="1000" placeholder="Giá gốc" required />
+        <input class="nv-input" name="duongDan" placeholder="duong-dan-tu-dong-neu-bo-trong" />
+        <input class="nv-input" name="thuongHieu" placeholder="Thương hiệu" />
+        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c] lg:col-span-2">
+            Ảnh sản phẩm
+            <input class="nv-input py-3" name="anhSanPham" type="file" accept="image/*" />
+        </label>
+        <textarea class="nv-textarea lg:col-span-4" name="moTa" placeholder="Mô tả sản phẩm"></textarea>
+        <label class="inline-flex items-center gap-2 text-sm font-black text-[#60746c]">
+            <input type="checkbox" name="conBan" value="true" checked class="h-4 w-4 accent-[#006241]" />
+            Đang bán
+        </label>
+        <input type="hidden" name="conBan" value="false" />
+        <label class="inline-flex items-center gap-2 text-sm font-black text-[#60746c]">
+            <input type="checkbox" name="laSanPhamNoiBat" value="true" class="h-4 w-4 accent-[#006241]" />
+            Nổi bật
+        </label>
+        <input type="hidden" name="laSanPhamNoiBat" value="false" />
+        <button class="nv-primary-btn lg:col-span-2" type="submit">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            Thêm sản phẩm
+        </button>
+    </form>
+</section>
+
+<section class="nv-card p-4 sm:p-5">
+    <div class="nv-table-wrap">
+        <table class="nv-table min-w-[1080px]">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Phân loại</th>
+                    <th>Giá / trạng thái</th>
+                    <th>Size & topping</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in sanPhams)
+                {
+                    <tr>
+                        <td>
+                            <div class="flex items-start gap-3">
+                                @if (!string.IsNullOrWhiteSpace(item.HinhAnh))
+                                {
+                                    <img class="h-16 w-16 rounded-2xl object-cover ring-1 ring-[#dbe5df]" src="@item.HinhAnh" alt="@item.TenSanPham" />
+                                }
+                                else
+                                {
+                                    <span class="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#f7faf8] text-xl text-[#006241]">
+                                        <i class="fa-solid fa-mug-hot" aria-hidden="true"></i>
+                                    </span>
+                                }
+                                <div>
+                                    <p class="font-black uppercase">@item.TenSanPham</p>
+                                    <p class="text-xs font-bold text-[#60746c]">@item.DuongDan</p>
+                                    @if (!string.IsNullOrWhiteSpace(item.ThuongHieu))
+                                    {
+                                        <span class="nv-badge badge-muted mt-2">@item.ThuongHieu</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td>@(item.DanhMuc?.TenDanhMuc ?? "--")</td>
+                        <td>
+                            <p class="font-black">@Money(item.GiaGoc)</p>
+                            <span class="nv-badge @(item.ConBan ? "badge-done" : "badge-muted")">@(item.ConBan ? "Đang bán" : "Tạm ẩn")</span>
+                            @if (item.LaSanPhamNoiBat)
+                            {
+                                <span class="nv-badge badge-making ml-1">Nổi bật</span>
+                            }
+                        </td>
+                        <td>
+                            <div class="grid gap-2 text-sm font-bold text-[#60746c]">
+                                <div>
+                                    <p class="font-black text-[#10231d]">Size</p>
+                                    @if (item.SanPhamKichCos.Any(size => size.KichCo != null))
+                                    {
+                                        @foreach (var size in item.SanPhamKichCos.Where(size => size.KichCo != null).OrderBy(size => size.KichCo!.GiaThem))
+                                        {
+                                            <span class="mr-2 inline-block">@size.KichCo!.TenKichCo (+@Money(size.KichCo.GiaThem))</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>Chưa gán size</span>
+                                    }
+                                </div>
+                                <div>
+                                    <p class="font-black text-[#10231d]">Topping</p>
+                                    @if (item.SanPhamToppings.Any(topping => topping.Topping != null))
+                                    {
+                                        @foreach (var topping in item.SanPhamToppings.Where(topping => topping.Topping != null).Take(4))
+                                        {
+                                            <span class="mr-2 inline-block">@topping.Topping!.TenTopping</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span>Không có topping</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <form class="grid min-w-[22rem] gap-2" asp-area="NhanVien" asp-controller="SanPham" asp-action="Luu" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="maSanPham" value="@item.MaSanPham" />
+                                <input type="hidden" name="hinhAnh" value="@item.HinhAnh" />
+                                <input class="nv-input !min-h-9" name="tenSanPham" value="@item.TenSanPham" required />
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    <select class="nv-select !min-h-9" name="maDanhMuc">
+                                        @foreach (var danhMuc in danhMucs)
+                                        {
+                                            if (item.MaDanhMuc == danhMuc.MaDanhMuc)
+                                            {
+                                                <option value="@danhMuc.MaDanhMuc" selected>@danhMuc.TenDanhMuc</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@danhMuc.MaDanhMuc">@danhMuc.TenDanhMuc</option>
+                                            }
+                                        }
+                                    </select>
+                                    <input class="nv-input !min-h-9" name="giaGoc" type="number" min="0" step="1000" value="@InputDecimal(item.GiaGoc)" />
+                                </div>
+                                <div class="grid gap-2 sm:grid-cols-2">
+                                    <input class="nv-input !min-h-9" name="duongDan" value="@item.DuongDan" />
+                                    <input class="nv-input !min-h-9" name="thuongHieu" value="@item.ThuongHieu" placeholder="Thương hiệu" />
+                                </div>
+                                <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                                    Đổi ảnh
+                                    <input class="nv-input py-3" name="anhSanPham" type="file" accept="image/*" />
+                                </label>
+                                <textarea class="nv-textarea !min-h-20" name="moTa" placeholder="Mô tả">@item.MoTa</textarea>
+                                <div class="flex flex-wrap gap-4">
+                                    <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                        <input type="checkbox" name="conBan" value="true" checked="@item.ConBan" class="h-4 w-4 accent-[#006241]" />
+                                        Đang bán
+                                    </label>
+                                    <input type="hidden" name="conBan" value="false" />
+                                    <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                        <input type="checkbox" name="laSanPhamNoiBat" value="true" checked="@item.LaSanPhamNoiBat" class="h-4 w-4 accent-[#006241]" />
+                                        Nổi bật
+                                    </label>
+                                    <input type="hidden" name="laSanPhamNoiBat" value="false" />
+                                </div>
+                                <button class="nv-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                            <form class="mt-2 grid min-w-[22rem]" asp-area="NhanVien" asp-controller="SanPham" asp-action="Xoa" method="post" onsubmit="return confirm('Xóa sản phẩm này? Nếu sản phẩm đã có đơn hàng hoặc dữ liệu liên quan, hệ thống sẽ chỉ ẩn khỏi menu.');">
+                                <input type="hidden" name="maSanPham" value="@item.MaSanPham" />
+                                <button class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-[#d94b4b] px-4 text-sm font-black uppercase text-[#b42323] transition hover:bg-[#fff1f1]" type="submit">
+                                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                    Xóa sản phẩm
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!sanPhams.Any())
+                {
+                    <tr><td colspan="5" class="text-center font-bold text-[#60746c]">Không có sản phẩm phù hợp.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,114 @@
+@{
+    var title = ViewData["Title"] as string ?? "Đăng nhập nhân viên";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title - Nhân viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #10231d;
+            font-family: "Be Vietnam Pro", Arial, sans-serif;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(0, 98, 65, .16), transparent 28%),
+                linear-gradient(135deg, #eef4f0, #f8faf8);
+        }
+
+        .auth-card {
+            border: 1px solid #dbe5df;
+            border-radius: 1.5rem;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(16, 35, 29, .1);
+        }
+
+        .auth-input {
+            width: 100%;
+            min-height: 3rem;
+            border: 1px solid #dbe5df;
+            border-radius: .95rem;
+            padding: 0 1rem;
+            outline: none;
+            font-weight: 700;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .auth-input:focus {
+            border-color: rgba(0, 98, 65, .5);
+            box-shadow: 0 0 0 4px rgba(0, 98, 65, .1);
+        }
+
+        .auth-input.input-error {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, .08);
+        }
+
+        .auth-btn {
+            display: inline-flex;
+            min-height: 3rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: .75rem 1.25rem;
+            color: #fff;
+            background: #006241;
+            font-size: .85rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .auth-btn:hover {
+            background: #00754a;
+            transform: translateY(-1px);
+        }
+
+        .auth-toast {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            transform: translateY(.8rem);
+            border-radius: 999px;
+            padding: .8rem 1rem;
+            color: #fff;
+            background: #006241;
+            box-shadow: 0 18px 44px rgba(16, 35, 29, .18);
+            font-size: .88rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .auth-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    @RenderBody()
+    <div id="auth-toast" class="auth-toast" role="status" aria-live="polite"></div>
+    <script>
+        window.authToast = (message) => {
+            const toast = document.getElementById("auth-toast");
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(window.__authToastTimer);
+            window.__authToastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+        };
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

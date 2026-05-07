@@ -1,0 +1,94 @@
+@{
+    ViewData["Title"] = "Khách hàng";
+    var khachHangs = ViewBag.KhachHangs as IEnumerable<TaiKhoan> ?? Enumerable.Empty<TaiKhoan>();
+    var keyword = ViewBag.Keyword as string ?? "";
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+    var totalCustomers = khachHangs.Count();
+    var activeCustomers = khachHangs.Count(item => item.DangHoatDong);
+    var totalOrders = khachHangs.Sum(item => item.DonHangs.Count);
+    var totalSpend = khachHangs.Sum(item => item.DonHangs.Sum(OrderTotal));
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Người dùng</p>
+        <h2 class="ad-page-title">Khách hàng</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto]" asp-area="Admin" asp-controller="KhachHang" asp-action="Index" method="get">
+        <input class="ad-input min-w-[18rem]" name="keyword" value="@keyword" placeholder="Tìm họ tên, email, số điện thoại..." />
+        <button class="ad-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Khách hàng</p>
+        <p class="mt-1 text-3xl font-black">@totalCustomers</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đang hoạt động</p>
+        <p class="mt-1 text-3xl font-black">@activeCustomers</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Tổng đơn</p>
+        <p class="mt-1 text-3xl font-black">@totalOrders</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Tổng chi tiêu</p>
+        <p class="mt-1 text-3xl font-black">@Money(totalSpend)</p>
+    </article>
+</section>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th>Liên hệ</th>
+                    <th>Đơn đã mua</th>
+                    <th>Chi tiêu</th>
+                    <th>Đơn gần nhất</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in khachHangs)
+                {
+                    var orders = item.DonHangs.OrderByDescending(order => order.NgayTao).ToList();
+                    var latestOrder = orders.FirstOrDefault();
+                    var spend = orders.Sum(OrderTotal);
+                    <tr>
+                        <td>
+                            <p class="font-black">@item.HoTen</p>
+                            <p class="text-xs font-bold text-[#60746c]">Tạo ngày @item.NgayTao.ToString("dd/MM/yyyy")</p>
+                        </td>
+                        <td>
+                            <p class="font-bold">@item.Email</p>
+                            <p class="text-xs font-bold text-[#60746c]">@(item.SoDienThoai ?? "--")</p>
+                        </td>
+                        <td class="font-black">@orders.Count</td>
+                        <td class="font-black">@Money(spend)</td>
+                        <td>
+                            @if (latestOrder == null)
+                            {
+                                <span class="text-sm font-bold text-[#60746c]">Chưa có đơn</span>
+                            }
+                            else
+                            {
+                                <p class="font-black">@latestOrder.MaDonHangCode</p>
+                                <p class="text-xs font-bold text-[#60746c]">@latestOrder.NgayTao.ToString("dd/MM/yyyy HH:mm")</p>
+                            }
+                        </td>
+                        <td><span class="ad-badge @(item.DangHoatDong ? "badge-green" : "badge-danger")">@(item.DangHoatDong ? "Hoạt động" : "Khóa")</span></td>
+                    </tr>
+                }
+                @if (!khachHangs.Any())
+                {
+                    <tr><td colspan="6" class="text-center font-bold text-[#60746c]">Không có khách hàng phù hợp.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,709 @@
+@{
+    ViewData["Title"] = "Giới thiệu";
+}
+
+@section Styles {
+    <style>
+        .about-page {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 16% 10%, rgba(0, 168, 98, .24), transparent 28%),
+                radial-gradient(circle at 86% 22%, rgba(255, 255, 255, .1), transparent 24%),
+                linear-gradient(135deg, #001f1a 0%, #00130f 54%, #000806 100%);
+        }
+
+        .about-page::before {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .024) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+            background-size: 6.8rem 6.8rem;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 78%);
+            content: "";
+        }
+
+        .about-shell {
+            width: min(1180px, calc(100% - 2rem));
+            margin-inline: auto;
+        }
+
+        .about-title {
+            color: #fff;
+            font-size: clamp(2.65rem, 6.2vw, 6rem);
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: 0;
+            text-transform: uppercase;
+            text-shadow: 0 26px 80px rgba(0, 0, 0, .44);
+        }
+
+        .about-section-title {
+            color: #fff;
+            font-size: clamp(2rem, 4.5vw, 4.5rem);
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: 0;
+            text-transform: uppercase;
+            text-shadow: 0 22px 70px rgba(0, 0, 0, .35);
+        }
+
+        .about-leaf {
+            position: absolute;
+            z-index: 2;
+            width: 5rem;
+            height: 2rem;
+            border-radius: 100% 0 100% 0;
+            pointer-events: none;
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, .34), transparent 28%),
+                linear-gradient(135deg, #89df78, #198a50 58%, #075135);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, .28);
+            animation: aboutLeafFloat 6.4s ease-in-out infinite;
+        }
+
+        .about-leaf::after {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            width: 78%;
+            height: 1px;
+            background: rgba(255, 255, 255, .38);
+            content: "";
+            transform: rotate(-9deg);
+        }
+
+        .about-green-btn,
+        .about-light-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3.25rem;
+            border-radius: 999px;
+            padding: .85rem 1.5rem;
+            font-size: .8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .25s ease, box-shadow .25s ease, background .25s ease;
+        }
+
+        .about-green-btn {
+            color: #fff;
+            background: linear-gradient(135deg, #00754a, #006241);
+            box-shadow: 0 20px 44px rgba(0, 117, 74, .3);
+        }
+
+        .about-green-btn:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, #008b59, #006b45);
+            box-shadow: 0 28px 58px rgba(0, 117, 74, .4);
+        }
+
+        .about-light-btn {
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .16);
+        }
+
+        .about-light-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 26px 54px rgba(0, 0, 0, .24);
+        }
+
+        .hero-photo-card,
+        .story-photo-card {
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 36px;
+            background: #003c2f;
+            box-shadow: 0 46px 110px rgba(0, 0, 0, .38);
+        }
+
+        .hero-photo-card {
+            animation: aboutPhotoFloat 5s ease-in-out infinite;
+        }
+
+        .hero-photo-card img,
+        .story-photo-card img,
+        .gallery-card img,
+        .team-card img {
+            transition: transform .45s ease;
+        }
+
+        .hero-photo-card:hover img,
+        .story-photo-card:hover img {
+            transform: scale(1.045);
+        }
+
+        .white-panel,
+        .value-card,
+        .team-card,
+        .step-card {
+            border: 1px solid rgba(255, 255, 255, .86);
+            border-radius: 32px;
+            color: #061713;
+            background: linear-gradient(180deg, #fff 0%, #f8f7f4 100%);
+            box-shadow: 0 28px 76px rgba(0, 0, 0, .24);
+            transition: transform .28s ease, box-shadow .28s ease, border-color .28s ease;
+        }
+
+        .value-card:hover,
+        .team-card:hover,
+        .step-card:hover {
+            transform: translateY(-10px);
+            border-color: rgba(0, 168, 98, .42);
+            box-shadow: 0 36px 88px rgba(0, 0, 0, .34);
+        }
+
+        .about-icon {
+            display: inline-flex;
+            width: 4rem;
+            height: 4rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1.35rem;
+            color: #fff;
+            background: linear-gradient(135deg, #00754a, #003c2f);
+            box-shadow: 0 18px 38px rgba(0, 117, 74, .26);
+            font-size: 1.55rem;
+        }
+
+        .highlight-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .6rem;
+            border-radius: 999px;
+            padding: .78rem 1rem;
+            color: #006241;
+            background: #e7f5ef;
+            font-size: .82rem;
+            font-weight: 900;
+        }
+
+        .slogan-card {
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 36px;
+            color: #fff;
+            background:
+                radial-gradient(circle at 12% 20%, rgba(255, 255, 255, .16), transparent 24%),
+                linear-gradient(135deg, rgba(0, 117, 74, .96), rgba(0, 60, 47, .96));
+            box-shadow: 0 36px 96px rgba(0, 0, 0, .3);
+        }
+
+        .gallery-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 30px;
+            cursor: pointer;
+            background: #003c2f;
+            box-shadow: 0 28px 76px rgba(0, 0, 0, .26);
+        }
+
+        .gallery-card:hover img {
+            transform: scale(1.08);
+        }
+
+        .gallery-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: end;
+            padding: 1.25rem;
+            color: #fff;
+            background: linear-gradient(180deg, transparent 40%, rgba(0, 31, 26, .92));
+            opacity: 0;
+            transition: opacity .3s ease;
+        }
+
+        .gallery-card:hover .gallery-overlay {
+            opacity: 1;
+        }
+
+        .stats-band {
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 36px;
+            background:
+                radial-gradient(circle at 12% 22%, rgba(255, 255, 255, .14), transparent 26%),
+                linear-gradient(135deg, rgba(0, 60, 47, .98), rgba(0, 31, 26, .98));
+            box-shadow: 0 34px 95px rgba(0, 0, 0, .3);
+        }
+
+        .stat-card {
+            border: 1px solid rgba(255, 255, 255, .1);
+            border-radius: 28px;
+            background: rgba(255, 255, 255, .06);
+            backdrop-filter: blur(14px);
+        }
+
+        .social-btn {
+            display: inline-flex;
+            width: 2.65rem;
+            height: 2.65rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            color: #006241;
+            background: #e7f5ef;
+            transition: transform .22s ease, color .22s ease, background .22s ease;
+        }
+
+        .social-btn:hover {
+            color: #fff;
+            background: #00754a;
+            transform: translateY(-2px);
+        }
+
+        .lightbox-backdrop {
+            background: rgba(0, 14, 11, .82);
+            backdrop-filter: blur(16px);
+        }
+
+        .lightbox-panel {
+            transform: translateY(18px) scale(.96);
+            opacity: 0;
+            transition: transform .28s ease, opacity .28s ease;
+        }
+
+        .lightbox-backdrop.show .lightbox-panel {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .lightbox-btn {
+            display: inline-flex;
+            width: 3rem;
+            height: 3rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, .24);
+            transition: transform .22s ease;
+        }
+
+        .lightbox-btn:hover {
+            transform: scale(1.06);
+        }
+
+        .about-reveal {
+            transform: translateY(34px);
+            opacity: 0;
+            transition: transform .7s ease, opacity .7s ease;
+        }
+
+        .about-reveal.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @@keyframes aboutLeafFloat {
+            0%, 100% {
+                transform: translate3d(0, 0, 0) rotate(-18deg);
+            }
+            50% {
+                transform: translate3d(16px, -20px, 0) rotate(8deg);
+            }
+        }
+
+        @@keyframes aboutPhotoFloat {
+            0%, 100% {
+                transform: translateY(0) rotate(-1deg);
+            }
+            50% {
+                transform: translateY(-16px) rotate(1deg);
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .about-shell {
+                width: min(100% - 1rem, 42rem);
+            }
+
+            .hero-photo-card,
+            .story-photo-card,
+            .white-panel,
+            .value-card,
+            .team-card,
+            .slogan-card,
+            .stats-band,
+            .gallery-card {
+                border-radius: 26px;
+            }
+        }
+    </style>
+}
+
+<div class="about-page min-h-screen pt-28">
+    <span class="about-leaf left-[6vw] top-40" aria-hidden="true"></span>
+    <span class="about-leaf right-[9vw] top-[28rem] [animation-delay:-2.4s]" aria-hidden="true"></span>
+    <span class="about-leaf bottom-[18rem] left-[16vw] hidden opacity-60 [animation-delay:-4.2s] lg:block" aria-hidden="true"></span>
+
+    <!-- Hero section -->
+    <section class="about-shell grid min-h-[calc(100vh-7rem)] items-center gap-10 pb-20 pt-8 sm:pt-12 lg:grid-cols-[1fr_.86fr]">
+        <div class="about-reveal">
+            <p class="mb-4 text-xs font-black uppercase tracking-[.34em] text-white/68">CÂU CHUYỆN CỦA CHÚNG TÔI</p>
+            <h1 class="about-title mb-6">KHƠI NGUỒN HƯƠNG VỊ, KẾT NỐI CẢM XÚC</h1>
+            <p class="max-w-2xl text-base font-semibold leading-8 text-white/76 sm:text-lg">
+                Chúng tôi tin rằng mỗi ly cà phê không chỉ là một thức uống, mà còn là khoảnh khắc để bạn chậm lại, tận hưởng và kết nối.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a class="about-green-btn" href="/Menu">KHÁM PHÁ THỰC ĐƠN</a>
+            </div>
+        </div>
+
+        <div class="about-reveal relative mx-auto w-full max-w-[32rem]">
+            <div class="hero-photo-card aspect-[4/5]">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=1100&q=85" alt="Không gian quán cà phê ấm áp" />
+            </div>
+        </div>
+    </section>
+
+    <!-- Câu chuyện thương hiệu -->
+    <section class="about-shell grid gap-8 pb-20 lg:grid-cols-[.92fr_1.08fr] lg:items-center">
+        <div class="story-photo-card about-reveal aspect-[4/3]">
+            <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1511081692775-05d0f180a065?auto=format&fit=crop&w=1100&q=85" alt="Barista đang pha chế cà phê" />
+        </div>
+
+        <div class="white-panel about-reveal p-6 sm:p-8 lg:p-10">
+            <p class="mb-3 text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Thương hiệu</p>
+            <h2 class="mb-5 text-4xl font-black uppercase leading-none text-[#061713] sm:text-5xl">Câu chuyện thương hiệu</h2>
+            <p class="text-sm font-semibold leading-7 text-[#061713]/66 sm:text-base">
+                I'M WEB BUILD Coffee được tạo ra từ niềm yêu thích với cà phê chất lượng và trải nghiệm số hiện đại. Chúng tôi kết hợp hương vị cà phê thủ công với giao diện đặt hàng tiện lợi, giúp khách hàng dễ dàng chọn ly cà phê yêu thích chỉ trong vài thao tác.
+            </p>
+
+            <div class="mt-7 flex flex-wrap gap-3">
+                <span class="highlight-pill"><i class="fa-solid fa-seedling" aria-hidden="true"></i>Nguyên liệu chọn lọc</span>
+                <span class="highlight-pill"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i>Pha chế tận tâm</span>
+                <span class="highlight-pill"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i>Trải nghiệm hiện đại</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Slogan -->
+    <section class="about-shell pb-20">
+        <div class="slogan-card about-reveal p-8 text-center sm:p-12 lg:p-16">
+            <p class="mx-auto max-w-4xl text-4xl font-black uppercase leading-tight sm:text-5xl lg:text-7xl">
+                “MỖI LY CÀ PHÊ LÀ MỘT CÂU CHUYỆN.”
+            </p>
+            <p class="mx-auto mt-6 max-w-2xl text-sm font-semibold leading-7 text-white/74 sm:text-base">
+                Và mỗi câu chuyện đều xứng đáng bắt đầu bằng một hương vị đáng nhớ.
+            </p>
+        </div>
+    </section>
+
+    <!-- Giá trị cốt lõi -->
+    <section class="about-shell pb-20">
+        <div class="about-reveal mb-10">
+            <p class="mb-3 text-xs font-black uppercase tracking-[.3em] text-white/62">Giá trị cốt lõi</p>
+            <h2 class="about-section-title">Giá trị chúng tôi theo đuổi</h2>
+        </div>
+
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <article class="value-card about-reveal p-6">
+                <span class="about-icon mb-6"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
+                <h3 class="mb-3 text-2xl font-black uppercase">Chất lượng</h3>
+                <p class="text-sm font-semibold leading-7 text-[#061713]/62">Từ hạt cà phê đến từng lớp kem, mọi chi tiết đều được chăm chút.</p>
+            </article>
+            <article class="value-card about-reveal p-6">
+                <span class="about-icon mb-6"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
+                <h3 class="mb-3 text-2xl font-black uppercase">Sáng tạo</h3>
+                <p class="text-sm font-semibold leading-7 text-[#061713]/62">Không ngừng thử nghiệm hương vị mới, phù hợp với phong cách sống hiện đại.</p>
+            </article>
+            <article class="value-card about-reveal p-6">
+                <span class="about-icon mb-6"><i class="fa-solid fa-comments" aria-hidden="true"></i></span>
+                <h3 class="mb-3 text-2xl font-black uppercase">Kết nối</h3>
+                <p class="text-sm font-semibold leading-7 text-[#061713]/62">Tạo nên không gian để mọi người chia sẻ, trò chuyện và tận hưởng.</p>
+            </article>
+            <article class="value-card about-reveal p-6">
+                <span class="about-icon mb-6"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+                <h3 class="mb-3 text-2xl font-black uppercase">Bền vững</h3>
+                <p class="text-sm font-semibold leading-7 text-[#061713]/62">Ưu tiên nguyên liệu có trách nhiệm và giảm thiểu lãng phí.</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Gallery -->
+    <section class="about-shell pb-20">
+        <div class="about-reveal mb-10">
+            <p class="mb-3 text-xs font-black uppercase tracking-[.3em] text-white/62">Hình ảnh thương hiệu</p>
+            <h2 class="about-section-title">Khoảnh khắc tại quán</h2>
+        </div>
+
+        <div class="grid auto-rows-[13rem] gap-5 md:grid-cols-4 md:auto-rows-[14rem]">
+            <button class="gallery-card about-reveal md:col-span-2 md:row-span-2" type="button" data-gallery-index="0">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=1100&q=85" alt="Ly cà phê đá xay" />
+                <span class="gallery-overlay"><span class="text-xl font-black uppercase">Ly cà phê mát lạnh</span></span>
+            </button>
+            <button class="gallery-card about-reveal" type="button" data-gallery-index="1">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1517701604599-bb29b565090c?auto=format&fit=crop&w=900&q=85" alt="Barista pha cà phê" />
+                <span class="gallery-overlay"><span class="text-lg font-black uppercase">Barista tận tâm</span></span>
+            </button>
+            <button class="gallery-card about-reveal" type="button" data-gallery-index="2">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=900&q=85" alt="Không gian quán cà phê" />
+                <span class="gallery-overlay"><span class="text-lg font-black uppercase">Không gian xanh ấm</span></span>
+            </button>
+            <button class="gallery-card about-reveal md:col-span-2" type="button" data-gallery-index="3">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1100&q=85" alt="Bánh và nguyên liệu" />
+                <span class="gallery-overlay"><span class="text-lg font-black uppercase">Bánh và nguyên liệu chọn lọc</span></span>
+            </button>
+            <button class="gallery-card about-reveal md:col-span-2" type="button" data-gallery-index="4">
+                <img class="h-full w-full object-cover" src="https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1100&q=85" alt="Hạt cà phê rang" />
+                <span class="gallery-overlay"><span class="text-lg font-black uppercase">Hạt cà phê rang thơm</span></span>
+            </button>
+        </div>
+    </section>
+
+    <!-- Con số ấn tượng -->
+    <section class="about-shell pb-20">
+        <div id="stats-section" class="stats-band about-reveal p-6 sm:p-8 lg:p-10">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div class="stat-card p-6 text-center">
+                    <p class="text-5xl font-black text-white"><span data-counter data-target="25">0</span>K+</p>
+                    <p class="mt-2 text-sm font-bold text-white/62">Ly cà phê mỗi tháng</p>
+                </div>
+                <div class="stat-card p-6 text-center">
+                    <p class="text-5xl font-black text-white"><span data-counter data-target="18">0</span>+</p>
+                    <p class="mt-2 text-sm font-bold text-white/62">Hương vị đặc trưng</p>
+                </div>
+                <div class="stat-card p-6 text-center">
+                    <p class="text-5xl font-black text-white"><span data-counter data-target="4.9" data-decimal="true">0</span>/5</p>
+                    <p class="mt-2 text-sm font-bold text-white/62">Đánh giá khách hàng</p>
+                </div>
+                <div class="stat-card p-6 text-center">
+                    <p class="text-5xl font-black text-white"><span data-counter data-target="120">0</span>+</p>
+                    <p class="mt-2 text-sm font-bold text-white/62">Đối tác nguyên liệu</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Đội ngũ -->
+    <section class="about-shell pb-20">
+        <div class="about-reveal mb-10">
+            <p class="mb-3 text-xs font-black uppercase tracking-[.3em] text-white/62">Đội ngũ</p>
+            <h2 class="about-section-title">Những người tạo nên hương vị</h2>
+        </div>
+
+        <div class="grid gap-5 md:grid-cols-3">
+            <article class="team-card about-reveal overflow-hidden">
+                <img class="h-72 w-full object-cover" src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=85" alt="Minh Anh" />
+                <div class="p-6">
+                    <h3 class="text-2xl font-black uppercase">Minh Anh</h3>
+                    <p class="mt-1 text-sm font-black text-[#00754a]">Barista trưởng</p>
+                    <p class="mt-4 text-sm font-semibold leading-7 text-[#061713]/62">Người giữ nhịp hương vị và tiêu chuẩn pha chế trong từng ly cà phê.</p>
+                    <div class="mt-5 flex gap-2">
+                        <a class="social-btn" href="#" aria-label="Facebook Minh Anh"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
+                        <a class="social-btn" href="#" aria-label="Instagram Minh Anh"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </article>
+            <article class="team-card about-reveal overflow-hidden">
+                <img class="h-72 w-full object-cover" src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=900&q=85" alt="Hoàng Nam" />
+                <div class="p-6">
+                    <h3 class="text-2xl font-black uppercase">Hoàng Nam</h3>
+                    <p class="mt-1 text-sm font-black text-[#00754a]">Chuyên gia rang xay</p>
+                    <p class="mt-4 text-sm font-semibold leading-7 text-[#061713]/62">Tập trung vào mẻ rang cân bằng, hậu vị sạch và hương thơm rõ nét.</p>
+                    <div class="mt-5 flex gap-2">
+                        <a class="social-btn" href="#" aria-label="Facebook Hoàng Nam"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
+                        <a class="social-btn" href="#" aria-label="Instagram Hoàng Nam"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </article>
+            <article class="team-card about-reveal overflow-hidden">
+                <img class="h-72 w-full object-cover" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=900&q=85" alt="Linh Chi" />
+                <div class="p-6">
+                    <h3 class="text-2xl font-black uppercase">Linh Chi</h3>
+                    <p class="mt-1 text-sm font-black text-[#00754a]">Quản lý trải nghiệm khách hàng</p>
+                    <p class="mt-4 text-sm font-semibold leading-7 text-[#061713]/62">Thiết kế hành trình đặt món mượt mà, nhanh gọn và thân thiện.</p>
+                    <div class="mt-5 flex gap-2">
+                        <a class="social-btn" href="#" aria-label="Facebook Linh Chi"><i class="fa-brands fa-facebook-f" aria-hidden="true"></i></a>
+                        <a class="social-btn" href="#" aria-label="Instagram Linh Chi"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- CTA cuối trang -->
+    <section class="about-shell pb-24">
+        <div class="white-panel about-reveal grid gap-8 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center lg:p-10">
+            <div>
+                <h2 class="max-w-3xl text-4xl font-black uppercase leading-none text-[#061713] sm:text-5xl">
+                    Sẵn sàng tìm ly cà phê dành cho bạn?
+                </h2>
+                <p class="mt-5 max-w-2xl text-sm font-semibold leading-7 text-[#061713]/62 sm:text-base">
+                    Khám phá thực đơn và chọn hương vị yêu thích ngay hôm nay.
+                </p>
+            </div>
+            <div class="flex flex-col gap-3 sm:flex-row lg:flex-col">
+                <a class="about-green-btn" href="/Menu">XEM THỰC ĐƠN</a>
+                <a class="about-light-btn" href="/#lien-he">LIÊN HỆ CHÚNG TÔI</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Lightbox gallery -->
+    <div id="about-lightbox" class="lightbox-backdrop fixed inset-0 z-[80] hidden items-center justify-center px-4 py-10">
+        <div class="lightbox-panel relative w-full max-w-5xl">
+            <button id="lightbox-close" class="lightbox-btn absolute right-3 top-3 z-20" type="button" aria-label="Đóng ảnh">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+            <button id="lightbox-prev" class="lightbox-btn absolute left-3 top-1/2 z-20 -translate-y-1/2" type="button" aria-label="Ảnh trước">
+                <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button id="lightbox-next" class="lightbox-btn absolute right-3 top-1/2 z-20 -translate-y-1/2" type="button" aria-label="Ảnh sau">
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+            <div class="overflow-hidden rounded-[2rem] bg-white shadow-[0_44px_130px_rgba(0,0,0,.5)]">
+                <img id="lightbox-image" class="max-h-[78vh] w-full object-cover" src="" alt="" />
+                <div class="p-5 text-[#061713]">
+                    <p id="lightbox-caption" class="text-xl font-black uppercase"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const galleryItems = Array.from(document.querySelectorAll("[data-gallery-index]")).map((button) => {
+                const image = button.querySelector("img");
+                const caption = button.querySelector(".gallery-overlay span")?.textContent?.trim() || image.alt;
+                return {
+                    src: image.src,
+                    alt: image.alt,
+                    caption
+                };
+            });
+
+            const lightbox = document.getElementById("about-lightbox");
+            const lightboxImage = document.getElementById("lightbox-image");
+            const lightboxCaption = document.getElementById("lightbox-caption");
+            let activeGalleryIndex = 0;
+            let countersStarted = false;
+
+            const openLightbox = (index) => {
+                activeGalleryIndex = index;
+                updateLightbox();
+                lightbox.classList.remove("hidden");
+                lightbox.classList.add("flex");
+                requestAnimationFrame(() => lightbox.classList.add("show"));
+                document.body.style.overflow = "hidden";
+            };
+
+            const closeLightbox = () => {
+                lightbox.classList.remove("show");
+                setTimeout(() => {
+                    lightbox.classList.add("hidden");
+                    lightbox.classList.remove("flex");
+                    document.body.style.overflow = "";
+                }, 220);
+            };
+
+            const updateLightbox = () => {
+                const item = galleryItems[activeGalleryIndex];
+                if (!item) return;
+                lightboxImage.src = item.src;
+                lightboxImage.alt = item.alt;
+                lightboxCaption.textContent = item.caption;
+            };
+
+            const moveLightbox = (direction) => {
+                activeGalleryIndex = (activeGalleryIndex + direction + galleryItems.length) % galleryItems.length;
+                updateLightbox();
+            };
+
+            document.querySelectorAll("[data-gallery-index]").forEach((button) => {
+                button.addEventListener("click", () => openLightbox(Number(button.dataset.galleryIndex)));
+            });
+
+            document.getElementById("lightbox-close")?.addEventListener("click", closeLightbox);
+            document.getElementById("lightbox-prev")?.addEventListener("click", () => moveLightbox(-1));
+            document.getElementById("lightbox-next")?.addEventListener("click", () => moveLightbox(1));
+
+            lightbox?.addEventListener("click", (event) => {
+                if (event.target === lightbox) closeLightbox();
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (!lightbox || lightbox.classList.contains("hidden")) return;
+                if (event.key === "Escape") closeLightbox();
+                if (event.key === "ArrowLeft") moveLightbox(-1);
+                if (event.key === "ArrowRight") moveLightbox(1);
+            });
+
+            const animateCounters = () => {
+                if (countersStarted) return;
+                countersStarted = true;
+
+                document.querySelectorAll("[data-counter]").forEach((counter) => {
+                    const target = Number(counter.dataset.target);
+                    const decimal = counter.dataset.decimal === "true";
+                    const duration = 1100;
+                    const start = performance.now();
+
+                    const tick = (now) => {
+                        const progress = Math.min((now - start) / duration, 1);
+                        const eased = 1 - Math.pow(1 - progress, 3);
+                        const value = target * eased;
+                        counter.textContent = decimal ? value.toFixed(1) : Math.round(value).toString();
+
+                        if (progress < 1) {
+                            requestAnimationFrame(tick);
+                        } else {
+                            counter.textContent = decimal ? target.toFixed(1) : Math.round(target).toString();
+                        }
+                    };
+
+                    requestAnimationFrame(tick);
+                });
+            };
+
+            document.querySelectorAll('a[href^="#"], a[href^="/#"]').forEach((link) => {
+                link.addEventListener("click", (event) => {
+                    const url = new URL(link.href, window.location.href);
+                    if (url.pathname !== window.location.pathname || !url.hash) return;
+                    const target = document.querySelector(url.hash);
+                    if (!target) return;
+                    event.preventDefault();
+                    target.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+
+            const revealItems = document.querySelectorAll(".about-reveal");
+            if ("IntersectionObserver" in window) {
+                const revealObserver = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add("visible");
+                            revealObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: .14 });
+
+                revealItems.forEach((item) => revealObserver.observe(item));
+
+                const statsObserver = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            animateCounters();
+                            statsObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: .35 });
+
+                const statsSection = document.getElementById("stats-section");
+                if (statsSection) statsObserver.observe(statsSection);
+            } else {
+                revealItems.forEach((item) => item.classList.add("visible"));
+                animateCounters();
+            }
+        })();
+    </script>
+}

@@ -1,0 +1,557 @@
+@{
+    var title = ViewData["Title"] as string ?? "Admin";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+    string Active(string controller) => string.Equals(currentController, controller, System.StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var dashboardActive = Active("Dashboard");
+    var donHangActive = Active("DonHang");
+    var sanPhamActive = Active("SanPham");
+    var danhMucActive = Active("DanhMuc");
+    var taiKhoanActive = Active("TaiKhoan");
+    var khachHangActive = Active("KhachHang");
+    var maGiamGiaActive = Active("MaGiamGia");
+    var khoHangActive = Active("KhoHang");
+    var danhGiaActive = Active("DanhGia");
+    var baoCaoActive = Active("BaoCao");
+    var admin = ViewBag.Admin as TaiKhoan;
+    var adminName = admin?.HoTen ?? "Quản trị viên";
+    var adminRole = admin?.VaiTro?.MoTa ?? "Toàn quyền hệ thống";
+    var adminInitial = string.IsNullOrWhiteSpace(adminName) ? "AD" : adminName.Trim()[0].ToString().ToUpperInvariant();
+    var toast = TempData["AdminToast"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title - Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --ad-green: #006241;
+            --ad-hover: #00754a;
+            --ad-bg: #f4f7f5;
+            --ad-dark: #10231d;
+            --ad-muted: #60746c;
+            --ad-border: #dbe5df;
+            --ad-soft: #f7faf8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--ad-bg);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ad-dark);
+            font-family: "Be Vietnam Pro", Arial, sans-serif;
+            background: var(--ad-bg);
+        }
+
+        .ad-layout {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 18rem 1fr;
+        }
+
+        .ad-sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            border-right: 1px solid var(--ad-border);
+            background: #fff;
+            box-shadow: 10px 0 30px rgba(16, 35, 29, .04);
+        }
+
+        .ad-brand {
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+            border-bottom: 1px solid var(--ad-border);
+            padding: 1.25rem;
+        }
+
+        .ad-logo {
+            display: inline-flex;
+            width: 2.8rem;
+            height: 2.8rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            color: #fff;
+            background: var(--ad-green);
+            font-weight: 900;
+        }
+
+        .ad-nav {
+            display: grid;
+            gap: .32rem;
+            padding: 1rem;
+        }
+
+        .ad-nav-title {
+            margin: .7rem .85rem .25rem;
+            color: #8a9a94;
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+        }
+
+        .ad-nav-link {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            min-height: 2.75rem;
+            border-radius: .9rem;
+            padding: .7rem .9rem;
+            color: #496159;
+            font-size: .88rem;
+            font-weight: 800;
+            transition: background .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .ad-nav-link:hover,
+        .ad-nav-link.active {
+            color: #fff;
+            background: var(--ad-green);
+            transform: translateX(2px);
+        }
+
+        .ad-main {
+            min-width: 0;
+        }
+
+        .ad-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            display: flex;
+            min-height: 4.5rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            border-bottom: 1px solid rgba(219, 229, 223, .82);
+            background: rgba(244, 247, 245, .9);
+            padding: .9rem 1.5rem;
+            backdrop-filter: blur(14px);
+        }
+
+        .ad-menu-btn,
+        .ad-icon-btn {
+            display: inline-flex;
+            width: 2.55rem;
+            height: 2.55rem;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--ad-border);
+            border-radius: .85rem;
+            color: var(--ad-dark);
+            background: #fff;
+            transition: transform .2s ease, border-color .2s ease;
+        }
+
+        .ad-menu-btn:hover,
+        .ad-icon-btn:hover {
+            border-color: rgba(0, 98, 65, .32);
+            transform: translateY(-1px);
+        }
+
+        .ad-content {
+            padding: 1.5rem;
+        }
+
+        .ad-page-title {
+            color: var(--ad-dark);
+            font-size: clamp(1.8rem, 3vw, 2.8rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+
+        .ad-card,
+        .ad-stat-card {
+            border: 1px solid var(--ad-border);
+            border-radius: 1.25rem;
+            background: #fff;
+            box-shadow: 0 16px 40px rgba(16, 35, 29, .06);
+        }
+
+        .ad-stat-card,
+        .ad-hover-card {
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .ad-stat-card:hover,
+        .ad-hover-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 42px rgba(16, 35, 29, .09);
+        }
+
+        .ad-primary-btn,
+        .ad-light-btn,
+        .ad-danger-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            min-height: 2.65rem;
+            border-radius: 999px;
+            padding: .65rem 1.05rem;
+            font-size: .78rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .2s ease, background .2s ease, opacity .2s ease, border-color .2s ease;
+        }
+
+        .ad-primary-btn {
+            color: #fff;
+            background: var(--ad-green);
+        }
+
+        .ad-primary-btn:hover {
+            background: var(--ad-hover);
+            transform: translateY(-1px);
+        }
+
+        .ad-light-btn {
+            color: var(--ad-dark);
+            border: 1px solid var(--ad-border);
+            background: #fff;
+        }
+
+        .ad-light-btn:hover {
+            border-color: rgba(0, 98, 65, .32);
+            transform: translateY(-1px);
+        }
+
+        .ad-danger-btn {
+            color: #b42318;
+            background: #fff1f1;
+        }
+
+        .ad-danger-btn:hover {
+            background: #ffe0e0;
+            transform: translateY(-1px);
+        }
+
+        .ad-input,
+        .ad-select,
+        .ad-textarea {
+            width: 100%;
+            border: 1px solid var(--ad-border);
+            border-radius: .95rem;
+            color: var(--ad-dark);
+            background: #fff;
+            font-size: .9rem;
+            font-weight: 700;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .ad-input,
+        .ad-select {
+            min-height: 2.85rem;
+            padding: 0 .95rem;
+        }
+
+        .ad-textarea {
+            min-height: 7rem;
+            resize: vertical;
+            padding: .9rem .95rem;
+        }
+
+        .ad-input:focus,
+        .ad-select:focus,
+        .ad-textarea:focus {
+            border-color: rgba(0, 98, 65, .5);
+            box-shadow: 0 0 0 4px rgba(0, 98, 65, .1);
+        }
+
+        .ad-table-wrap {
+            overflow-x: auto;
+        }
+
+        .ad-table {
+            width: 100%;
+            min-width: 720px;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .ad-table th {
+            color: var(--ad-muted);
+            background: var(--ad-soft);
+            font-size: .74rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .ad-table th,
+        .ad-table td {
+            border-bottom: 1px solid #edf2ef;
+            padding: .9rem;
+            vertical-align: middle;
+        }
+
+        .ad-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .42rem .72rem;
+            font-size: .72rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .badge-new { color: #8a5a00; background: #fff3cd; }
+        .badge-blue { color: #075985; background: #e0f2fe; }
+        .badge-green { color: #006241; background: #e7f5ef; }
+        .badge-dark { color: #fff; background: #006241; }
+        .badge-danger { color: #b42318; background: #fff1f1; }
+        .badge-muted { color: #56655f; background: #edf2ef; }
+
+        .ad-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(16, 35, 29, .46);
+            backdrop-filter: blur(8px);
+        }
+
+        .ad-modal-backdrop.show {
+            display: flex;
+        }
+
+        .ad-modal {
+            width: min(46rem, 100%);
+            max-height: min(90vh, 48rem);
+            overflow-y: auto;
+            transform: translateY(12px) scale(.98);
+            border-radius: 1.35rem;
+            background: #fff;
+            box-shadow: 0 24px 80px rgba(16, 35, 29, .28);
+            opacity: 0;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .ad-modal-backdrop.show .ad-modal {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .ad-toast {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 90;
+            transform: translateY(.8rem);
+            max-width: min(24rem, calc(100vw - 2rem));
+            border-radius: 999px;
+            padding: .8rem 1rem;
+            color: #fff;
+            background: var(--ad-green);
+            box-shadow: 0 18px 44px rgba(16, 35, 29, .22);
+            font-size: .88rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .ad-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @@media (max-width: 1023px) {
+            .ad-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .ad-sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 60;
+                width: min(18rem, 84vw);
+                transform: translateX(-102%);
+                transition: transform .24s ease;
+            }
+
+            body.ad-sidebar-open .ad-sidebar {
+                transform: translateX(0);
+            }
+
+            body.ad-sidebar-open::after {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                background: rgba(16, 35, 29, .42);
+                content: "";
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .ad-content,
+            .ad-topbar {
+                padding-inline: 1rem;
+            }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="ad-layout">
+        <aside class="ad-sidebar" aria-label="Điều hướng quản trị">
+            <div class="ad-brand">
+                <span class="ad-logo">AD</span>
+                <div>
+                    <p class="text-sm font-black uppercase text-[#10231d]">I'M WEB BUILD</p>
+                    <p class="text-xs font-bold text-[#60746c]">Khu vực quản trị</p>
+                </div>
+            </div>
+
+            <nav class="ad-nav">
+                <p class="ad-nav-title">Tổng quan</p>
+                <a class="ad-nav-link @dashboardActive" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    <i class="fa-solid fa-chart-line w-5" aria-hidden="true"></i>
+                    Dashboard
+                </a>
+                <a class="ad-nav-link @baoCaoActive" asp-area="Admin" asp-controller="BaoCao" asp-action="Index">
+                    <i class="fa-solid fa-chart-column w-5" aria-hidden="true"></i>
+                    Báo cáo
+                </a>
+
+                <p class="ad-nav-title">Vận hành</p>
+                <a class="ad-nav-link @donHangActive" asp-area="Admin" asp-controller="DonHang" asp-action="Index">
+                    <i class="fa-solid fa-receipt w-5" aria-hidden="true"></i>
+                    Đơn hàng
+                </a>
+                <a class="ad-nav-link @khoHangActive" asp-area="Admin" asp-controller="KhoHang" asp-action="Index">
+                    <i class="fa-solid fa-boxes-stacked w-5" aria-hidden="true"></i>
+                    Kho nguyên liệu
+                </a>
+                <a class="ad-nav-link @danhGiaActive" asp-area="Admin" asp-controller="DanhGia" asp-action="Index">
+                    <i class="fa-solid fa-star-half-stroke w-5" aria-hidden="true"></i>
+                    Đánh giá
+                </a>
+
+                <p class="ad-nav-title">Danh mục bán hàng</p>
+                <a class="ad-nav-link @sanPhamActive" asp-area="Admin" asp-controller="SanPham" asp-action="Index">
+                    <i class="fa-solid fa-mug-hot w-5" aria-hidden="true"></i>
+                    Sản phẩm
+                </a>
+                <a class="ad-nav-link @danhMucActive" asp-area="Admin" asp-controller="DanhMuc" asp-action="Index">
+                    <i class="fa-solid fa-layer-group w-5" aria-hidden="true"></i>
+                    Danh mục
+                </a>
+                <a class="ad-nav-link @maGiamGiaActive" asp-area="Admin" asp-controller="MaGiamGia" asp-action="Index">
+                    <i class="fa-solid fa-ticket w-5" aria-hidden="true"></i>
+                    Mã giảm giá
+                </a>
+
+                <p class="ad-nav-title">Người dùng</p>
+                <a class="ad-nav-link @taiKhoanActive" asp-area="Admin" asp-controller="TaiKhoan" asp-action="Index">
+                    <i class="fa-solid fa-user-gear w-5" aria-hidden="true"></i>
+                    Tài khoản
+                </a>
+                <a class="ad-nav-link @khachHangActive" asp-area="Admin" asp-controller="KhachHang" asp-action="Index">
+                    <i class="fa-solid fa-users w-5" aria-hidden="true"></i>
+                    Khách hàng
+                </a>
+
+                <p class="ad-nav-title">Hệ thống</p>
+                <form class="mt-3" asp-area="Admin" asp-controller="Login" asp-action="Logout" method="post">
+                    <button class="ad-nav-link w-full text-left" type="submit">
+                        <i class="fa-solid fa-arrow-right-from-bracket w-5" aria-hidden="true"></i>
+                        Đăng xuất
+                    </button>
+                </form>
+            </nav>
+        </aside>
+
+        <main class="ad-main">
+            <header class="ad-topbar">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button id="ad-menu-toggle" class="ad-menu-btn lg:hidden" type="button" aria-label="Mở menu quản trị">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <p class="text-xs font-black uppercase tracking-[.16em] text-[#60746c]">Admin</p>
+                        <h1 class="truncate text-lg font-black text-[#10231d]">@title</h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button class="ad-icon-btn" type="button" aria-label="Thông báo">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    </button>
+                    <div class="hidden text-right sm:block">
+                        <p class="text-sm font-black text-[#10231d]">@adminName</p>
+                        <p class="text-xs font-bold text-[#60746c]">@adminRole</p>
+                    </div>
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#006241] text-sm font-black text-white">@adminInitial</span>
+                </div>
+            </header>
+
+            <section class="ad-content">
+                @RenderBody()
+            </section>
+        </main>
+    </div>
+
+    <div id="ad-toast" class="ad-toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (() => {
+            document.getElementById("ad-menu-toggle")?.addEventListener("click", () => {
+                document.body.classList.toggle("ad-sidebar-open");
+            });
+
+            document.querySelectorAll(".ad-nav-link").forEach((link) => {
+                link.addEventListener("click", () => document.body.classList.remove("ad-sidebar-open"));
+            });
+
+            window.adToast = (message) => {
+                const toast = document.getElementById("ad-toast");
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.add("show");
+                clearTimeout(window.__adToastTimer);
+                window.__adToastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+            };
+
+            window.openAdModal = (id) => {
+                document.getElementById(id)?.classList.add("show");
+            };
+
+            window.closeAdModal = (id) => {
+                document.getElementById(id)?.classList.remove("show");
+            };
+
+            document.querySelectorAll("[data-close-modal]").forEach((item) => {
+                item.addEventListener("click", () => item.closest(".ad-modal-backdrop")?.classList.remove("show"));
+            });
+
+            const serverToast = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(toast ?? ""));
+            if (serverToast) requestAnimationFrame(() => window.adToast(serverToast));
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

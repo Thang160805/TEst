@@ -1,0 +1,119 @@
+@{
+    ViewData["Title"] = "Mã giảm giá";
+    var maGiamGias = ViewBag.MaGiamGias as IEnumerable<MaGiamGia> ?? Enumerable.Empty<MaGiamGia>();
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string DiscountText(MaGiamGia item) => item.LoaiGiamGia == "PHAN_TRAM" ? $"{item.GiaTriGiam:0.##}%" : Money(item.GiaTriGiam);
+    int UsagePercent(MaGiamGia item)
+    {
+        var limit = item.GioiHanSuDung.GetValueOrDefault();
+        return limit <= 0 ? 0 : Math.Min(100, (int)Math.Round(item.SoLanDaDung * 100m / limit));
+    }
+    string UsageWidth(MaGiamGia item) => $"width: {UsagePercent(item)}%;";
+    string StatusText(MaGiamGia item)
+    {
+        if (!item.DangHoatDong)
+        {
+            return "Tạm tắt";
+        }
+
+        return item.NgayKetThuc < DateTime.Now ? "Hết hạn" : "Đang chạy";
+    }
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Khuyến mãi</p>
+        <h2 class="ad-page-title">Mã giảm giá</h2>
+    </div>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Tổng mã</p>
+        <p class="mt-1 text-3xl font-black">@maGiamGias.Count()</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đang chạy</p>
+        <p class="mt-1 text-3xl font-black">@maGiamGias.Count(item => item.DangHoatDong && item.NgayKetThuc >= DateTime.Now)</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Lượt đã dùng</p>
+        <p class="mt-1 text-3xl font-black">@maGiamGias.Sum(item => item.SoLanDaDung)</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Sắp hết hạn</p>
+        <p class="mt-1 text-3xl font-black">@maGiamGias.Count(item => item.DangHoatDong && item.NgayKetThuc >= DateTime.Now && item.NgayKetThuc <= DateTime.Now.AddDays(7))</p>
+    </article>
+</section>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Mã</th>
+                    <th>Ưu đãi</th>
+                    <th>Điều kiện</th>
+                    <th>Thời gian</th>
+                    <th>Lượt dùng</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in maGiamGias)
+                {
+                    var badge = item.DangHoatDong && item.NgayKetThuc >= DateTime.Now ? "badge-green" : "badge-muted";
+                    <tr>
+                        <td>
+                            <p class="text-lg font-black">@item.MaCode</p>
+                            <p class="text-xs font-bold text-[#60746c]">@item.TenMaGiamGia</p>
+                        </td>
+                        <td>
+                            <p class="font-black">@DiscountText(item)</p>
+                            <p class="text-xs font-bold text-[#60746c]">@item.LoaiGiamGia</p>
+                        </td>
+                        <td>
+                            <p class="font-bold">Đơn từ @Money(item.GiaTriDonHangToiThieu)</p>
+                            @if (item.SoTienGiamToiDa.HasValue)
+                            {
+                                <p class="text-xs font-bold text-[#60746c]">Tối đa @Money(item.SoTienGiamToiDa.Value)</p>
+                            }
+                        </td>
+                        <td>
+                            <p>@item.NgayBatDau.ToString("dd/MM/yyyy")</p>
+                            <p class="text-xs font-bold text-[#60746c]">đến @item.NgayKetThuc.ToString("dd/MM/yyyy")</p>
+                        </td>
+                        <td>
+                            <div class="min-w-36">
+                                <div class="mb-2 flex justify-between text-xs font-black text-[#60746c]">
+                                    <span>@item.SoLanDaDung</span>
+                                    <span>@(item.GioiHanSuDung?.ToString() ?? "Không giới hạn")</span>
+                                </div>
+                                <div class="h-2 rounded-full bg-[#edf2ef]">
+                                    <div class="h-full rounded-full bg-[#006241]" style="@UsageWidth(item)"></div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><span class="ad-badge @badge">@StatusText(item)</span></td>
+                        <td>
+                            <form class="flex items-center gap-2" asp-area="Admin" asp-controller="MaGiamGia" asp-action="CapNhat" method="post">
+                                <input type="hidden" name="maGiamGiaId" value="@item.MaGiamGiaId" />
+                                <input type="hidden" name="dangHoatDong" value="false" />
+                                <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                    <input type="checkbox" name="dangHoatDong" value="true" checked="@item.DangHoatDong" class="h-4 w-4 accent-[#006241]" />
+                                    Bật
+                                </label>
+                                <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!maGiamGias.Any())
+                {
+                    <tr><td colspan="7" class="text-center font-bold text-[#60746c]">Chưa có mã giảm giá.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

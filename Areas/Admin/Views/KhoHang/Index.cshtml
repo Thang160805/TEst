@@ -1,0 +1,113 @@
+@{
+    ViewData["Title"] = "Kho nguyên liệu";
+    var tonKhos = ViewBag.TonKhos as IEnumerable<TonKhoNguyenLieu> ?? Enumerable.Empty<TonKhoNguyenLieu>();
+    var lowStocks = tonKhos.Where(item => item.SoLuongTon <= item.SoLuongToiThieu).ToList();
+    string Quantity(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+    string InputValue(decimal value) => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Tồn kho một cửa hàng</p>
+        <h2 class="ad-page-title">Kho nguyên liệu</h2>
+    </div>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Nguyên liệu</p>
+        <p class="mt-1 text-3xl font-black">@tonKhos.Count()</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Dưới định mức</p>
+        <p class="mt-1 text-3xl font-black text-[#b42318]">@lowStocks.Count</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Mô hình</p>
+        <p class="mt-1 text-3xl font-black">1</p>
+        <p class="mt-1 text-xs font-bold text-[#60746c]">cửa hàng</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Cập nhật gần nhất</p>
+        <p class="mt-1 text-2xl font-black">@(tonKhos.Any() ? tonKhos.Max(item => item.NgayCapNhat).ToString("dd/MM") : "--")</p>
+    </article>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[1fr_22rem]">
+    <div class="ad-card p-4 sm:p-5">
+        <h3 class="mb-4 text-xl font-black uppercase">Tồn kho hiện tại</h3>
+        <div class="ad-table-wrap">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Nguyên liệu</th>
+                        <th>Đơn vị</th>
+                        <th>Tồn kho</th>
+                        <th>Tối thiểu</th>
+                        <th>Trạng thái</th>
+                        <th>Cập nhật</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in tonKhos)
+                    {
+                        var canNhap = item.SoLuongTon <= item.SoLuongToiThieu;
+                        <tr>
+                            <td>
+                                <p class="font-black">@item.NguyenLieu?.TenNguyenLieu</p>
+                                <p class="text-xs font-bold text-[#60746c]">Mã NL: @item.MaNguyenLieu</p>
+                            </td>
+                            <td>@(item.NguyenLieu?.DonViTinh ?? "--")</td>
+                            <td class="font-black @(canNhap ? "text-[#b42318]" : "")">@Quantity(item.SoLuongTon)</td>
+                            <td>@Quantity(item.SoLuongToiThieu)</td>
+                            <td><span class="ad-badge @(canNhap ? "badge-danger" : "badge-green")">@(canNhap ? "Cần nhập" : "Ổn định")</span></td>
+                            <td>
+                                <form class="grid min-w-44 gap-2" asp-area="Admin" asp-controller="KhoHang" asp-action="CapNhat" method="post">
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <input class="ad-input !min-h-9" name="soLuongTon" type="number" min="0" step="0.001" value="@InputValue(item.SoLuongTon)" />
+                                    <input class="ad-input !min-h-9" name="soLuongToiThieu" type="number" min="0" step="0.001" value="@InputValue(item.SoLuongToiThieu)" />
+                                    <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                                    <p class="text-xs font-bold text-[#60746c]">@item.NgayCapNhat.ToString("dd/MM/yyyy HH:mm")</p>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    @if (!tonKhos.Any())
+                    {
+                        <tr><td colspan="6" class="text-center font-bold text-[#60746c]">Chưa có dữ liệu tồn kho.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <aside class="grid content-start gap-6">
+        <section class="ad-card p-5">
+            <h3 class="mb-4 text-xl font-black uppercase">Cảnh báo nhập hàng</h3>
+            <div class="grid gap-3">
+                @foreach (var item in lowStocks.Take(6))
+                {
+                    var thieu = Math.Max(0m, item.SoLuongToiThieu - item.SoLuongTon);
+                    <div class="rounded-2xl bg-[#fff1f1] p-4">
+                        <p class="font-black text-[#b42318]">@item.NguyenLieu?.TenNguyenLieu</p>
+                        <p class="mt-1 text-sm font-semibold text-[#60746c]">Thiếu @Quantity(thieu) @(item.NguyenLieu?.DonViTinh ?? "") so với định mức.</p>
+                    </div>
+                }
+                @if (!lowStocks.Any())
+                {
+                    <div class="rounded-2xl bg-[#f7faf8] p-4">
+                        <p class="font-black text-[#006241]">Tồn kho ổn định</p>
+                        <p class="mt-1 text-sm font-semibold text-[#60746c]">Không có nguyên liệu dưới định mức.</p>
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section class="ad-card p-5">
+            <h3 class="mb-4 text-xl font-black uppercase">Ghi chú dữ liệu</h3>
+            <p class="text-sm font-bold leading-7 text-[#60746c]">
+                Bảng tồn kho đang dùng `TonKhoNguyenLieu.Id` theo mô hình một cửa hàng, không lọc theo chi nhánh.
+            </p>
+        </section>
+    </aside>
+</section>

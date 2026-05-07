@@ -1,0 +1,120 @@
+@{
+    Layout = "_AuthLayoutND";
+    ViewData["Title"] = "Đăng nhập khách hàng";
+    var returnUrl = ViewBag.ReturnUrl as string ?? "";
+}
+
+<main class="flex min-h-screen items-center justify-center px-4 py-10">
+    <section class="auth-card grid w-full max-w-5xl overflow-hidden lg:grid-cols-[1fr_27rem]">
+        <div class="hidden bg-[#001f1a] p-10 text-white lg:block">
+            <a class="text-3xl font-black uppercase leading-[.9]" asp-area="NguoiDung" asp-controller="Home" asp-action="Index">I'M<br />WEB BUILD</a>
+            <div class="mt-16">
+                <p class="text-xs font-black uppercase tracking-[.32em] text-white/70">Tài khoản khách hàng</p>
+                <h1 class="mt-5 text-5xl font-black uppercase leading-none">Đặt món nhanh hơn mỗi ngày</h1>
+                <p class="mt-5 max-w-sm text-sm font-semibold leading-7 text-white/76">
+                    Đăng nhập để thanh toán, theo dõi đơn hàng và lưu địa chỉ giao cà phê yêu thích.
+                </p>
+            </div>
+            <div class="mt-10 rounded-[1.6rem] bg-white/10 p-5 text-sm font-bold leading-7 text-white/82">
+                Đăng nhập bằng tài khoản khách hàng đã có trong bảng TaiKhoan.
+            </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+            <div class="mb-7">
+                <a class="inline-flex items-center gap-2 text-sm font-black text-[#006241]" asp-area="NguoiDung" asp-controller="Home" asp-action="Index">
+                    <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                    Về trang chủ
+                </a>
+                <h2 class="mt-5 text-3xl font-black uppercase text-[#061713]">Đăng nhập</h2>
+                <p class="mt-2 text-sm font-semibold leading-6 text-[#6b7f77]">Vào tài khoản để hoàn tất thanh toán và quản lý đơn hàng.</p>
+            </div>
+
+            <form id="login-form" class="grid gap-5" asp-area="NguoiDung" asp-controller="Login" asp-action="DangNhap" method="post" novalidate>
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+                <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                    Email
+                    <input id="login-email" name="email" class="auth-input" type="email" placeholder="ban&#64;example.com" autocomplete="email" />
+                    <span class="min-h-4 text-xs font-bold normal-case tracking-normal text-red-600" data-error-for="email"></span>
+                </label>
+
+                <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                    Mật khẩu
+                    <input id="login-password" name="matKhau" class="auth-input" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" />
+                    <span class="min-h-4 text-xs font-bold normal-case tracking-normal text-red-600" data-error-for="password"></span>
+                </label>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="inline-flex items-center gap-2 text-sm font-bold text-[#6b7f77]">
+                        <input name="ghiNho" value="true" type="checkbox" class="h-4 w-4 accent-[#006241]" />
+                        Ghi nhớ đăng nhập
+                    </label>
+                    <button id="forgot-btn" class="text-sm font-black text-[#006241]" type="button">Quên mật khẩu?</button>
+                </div>
+
+                <button class="auth-btn w-full" type="submit">
+                    <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                    Đăng nhập
+                </button>
+
+                <a class="auth-light-btn w-full" asp-area="NguoiDung" asp-controller="Register" asp-action="Index" asp-route-returnUrl="@returnUrl">
+                    Tạo tài khoản mới
+                </a>
+            </form>
+        </div>
+    </section>
+</main>
+
+@section Scripts {
+    <script>
+        (() => {
+            const form = document.getElementById("login-form");
+            const email = document.getElementById("login-email");
+            const password = document.getElementById("login-password");
+
+            const setError = (input, key, message) => {
+                input.classList.toggle("input-error", Boolean(message));
+                document.querySelector(`[data-error-for="${key}"]`).textContent = message;
+            };
+
+            const validate = () => {
+                let ok = true;
+                const emailValue = email.value.trim();
+                const passwordValue = password.value.trim();
+
+                if (!emailValue) {
+                    setError(email, "email", "Vui lòng nhập email.");
+                    ok = false;
+                } else if (!/^[^\s@@]+@@[^\s@@]+\.[^\s@@]+$/.test(emailValue)) {
+                    setError(email, "email", "Email chưa đúng định dạng.");
+                    ok = false;
+                } else {
+                    setError(email, "email", "");
+                }
+
+                if (!passwordValue) {
+                    setError(password, "password", "Vui lòng nhập mật khẩu.");
+                    ok = false;
+                } else if (passwordValue.length < 6) {
+                    setError(password, "password", "Mật khẩu cần tối thiểu 6 ký tự.");
+                    ok = false;
+                } else {
+                    setError(password, "password", "");
+                }
+
+                return ok;
+            };
+
+            email.addEventListener("input", validate);
+            password.addEventListener("input", validate);
+            form.addEventListener("submit", (event) => {
+                if (!validate()) event.preventDefault();
+            });
+
+            document.getElementById("forgot-btn")?.addEventListener("click", () => {
+                window.authToast("Tính năng khôi phục mật khẩu chưa được triển khai.");
+            });
+        })();
+    </script>
+}

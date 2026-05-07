@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "Tài khoản";
+    var nhanVien = ViewBag.NhanVien as TaiKhoan;
+    var roleName = nhanVien?.VaiTro?.TenVaiTro ?? "--";
+    var roleDescription = nhanVien?.VaiTro?.MoTa ?? roleName;
+    var initial = string.IsNullOrWhiteSpace(nhanVien?.HoTen) ? "NV" : nhanVien!.HoTen.Trim()[0].ToString().ToUpperInvariant();
+}
+
+<div class="mb-6">
+    <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Cá nhân</p>
+    <h2 class="nv-page-title">Tài khoản nhân viên</h2>
+</div>
+
+<section class="grid gap-6 xl:grid-cols-[1fr_22rem]">
+    <form class="nv-card p-5 sm:p-6" asp-area="NhanVien" asp-controller="TaiKhoan" asp-action="CapNhat" method="post">
+        <h3 class="mb-5 text-xl font-black uppercase">Thông tin cá nhân</h3>
+        <div class="grid gap-4 sm:grid-cols-2">
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Họ và tên
+                <input class="nv-input" name="hoTen" type="text" value="@nhanVien?.HoTen" required />
+            </label>
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Email
+                <input class="nv-input" name="email" type="email" value="@nhanVien?.Email" required />
+            </label>
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Số điện thoại
+                <input class="nv-input" name="soDienThoai" type="tel" value="@nhanVien?.SoDienThoai" />
+            </label>
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Vai trò
+                <input class="nv-input" type="text" value="@roleDescription" disabled />
+            </label>
+        </div>
+        <button class="nv-primary-btn mt-6" type="submit">Cập nhật</button>
+    </form>
+
+    <aside class="nv-card p-5 sm:p-6">
+        <div class="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-[#006241] text-2xl font-black text-white">@initial</div>
+        <h3 class="text-2xl font-black uppercase">@(nhanVien?.HoTen ?? "Nhân viên")</h3>
+        <p class="mt-1 text-sm font-bold text-[#60746c]">@roleDescription</p>
+        <div class="mt-6 grid gap-3 text-sm font-bold">
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Email: @(nhanVien?.Email ?? "--")</div>
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Điện thoại: @(nhanVien?.SoDienThoai ?? "--")</div>
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Quyền: @roleName</div>
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Ngày tạo: @(nhanVien == null ? "--" : nhanVien.NgayTao.ToString("dd/MM/yyyy"))</div>
+        </div>
+    </aside>
+</section>
+
+<section class="nv-card mt-6 p-5 sm:p-6">
+    <h3 class="mb-5 text-xl font-black uppercase">Đổi mật khẩu</h3>
+    <form class="grid gap-4 sm:grid-cols-4" asp-area="NhanVien" asp-controller="TaiKhoan" asp-action="DoiMatKhau" method="post">
+        <input class="nv-input" name="matKhauCu" type="password" placeholder="Mật khẩu hiện tại" required />
+        <input class="nv-input" name="matKhauMoi" type="password" placeholder="Mật khẩu mới" minlength="6" required />
+        <input class="nv-input" name="xacNhanMatKhau" type="password" placeholder="Nhập lại mật khẩu" minlength="6" required />
+        <button class="nv-primary-btn" type="submit">Lưu mật khẩu</button>
+    </form>
+</section>

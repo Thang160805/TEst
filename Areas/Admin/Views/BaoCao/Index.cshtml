@@ -1,0 +1,152 @@
+@{
+    ViewData["Title"] = "Báo cáo";
+    var range = ViewBag.Range as string ?? "month";
+    object? doanhThuView = ViewBag.DoanhThu;
+    object? soDonView = ViewBag.SoDon;
+    object? giaTriTrungBinhView = ViewBag.GiaTriTrungBinh;
+    var doanhThu = doanhThuView is decimal doanhThuValue ? doanhThuValue : 0m;
+    var soDon = soDonView is int soDonValue ? soDonValue : 0;
+    var giaTriTrungBinh = giaTriTrungBinhView is decimal giaTriValue ? giaTriValue : 0m;
+    var topSanPhams = ViewBag.TopSanPhams as IEnumerable<Tuple<string, int, decimal>> ?? Enumerable.Empty<Tuple<string, int, decimal>>();
+    var doanhThuTheoNgay = ViewBag.DoanhThuTheoNgay as IEnumerable<Tuple<DateTime, decimal, int>> ?? Enumerable.Empty<Tuple<DateTime, decimal, int>>();
+    var maxDailyRevenue = doanhThuTheoNgay.Any() ? doanhThuTheoNgay.Max(item => item.Item2) : 0m;
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string BarWidth(decimal value)
+    {
+        if (maxDailyRevenue <= 0)
+        {
+            return "width: 0%;";
+        }
+
+        var percent = Math.Max(4, (int)Math.Round(value * 100m / maxDailyRevenue));
+        return $"width: {Math.Min(100, percent)}%;";
+    }
+}
+
+@section Styles {
+    <style>
+        .bar {
+            display: grid;
+            gap: .55rem;
+        }
+
+        .bar-track {
+            height: .8rem;
+            border-radius: 999px;
+            background: #edf2ef;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: #006241;
+        }
+    </style>
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Phân tích kinh doanh</p>
+        <h2 class="ad-page-title">Báo cáo</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[auto_auto]" asp-area="Admin" asp-controller="BaoCao" asp-action="Index" method="get">
+        <select class="ad-select" name="range">
+            @if (range == "today")
+            {
+                <option value="today" selected>Hôm nay</option>
+            }
+            else
+            {
+                <option value="today">Hôm nay</option>
+            }
+            @if (range == "week")
+            {
+                <option value="week" selected>7 ngày gần nhất</option>
+            }
+            else
+            {
+                <option value="week">7 ngày gần nhất</option>
+            }
+            @if (range == "month")
+            {
+                <option value="month" selected>Tháng hiện tại</option>
+            }
+            else
+            {
+                <option value="month">Tháng hiện tại</option>
+            }
+        </select>
+        <button class="ad-primary-btn" type="submit">Xem báo cáo</button>
+    </form>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Doanh thu</p>
+        <p class="mt-1 text-3xl font-black">@Money(doanhThu)</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đơn hợp lệ</p>
+        <p class="mt-1 text-3xl font-black">@soDon</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Giá trị đơn TB</p>
+        <p class="mt-1 text-3xl font-black">@Money(giaTriTrungBinh)</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Sản phẩm đã bán</p>
+        <p class="mt-1 text-3xl font-black">@topSanPhams.Sum(item => item.Item2)</p>
+    </article>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[1fr_24rem]">
+    <div class="ad-card p-5">
+        <h3 class="mb-5 text-xl font-black uppercase">Doanh thu theo ngày</h3>
+        <div class="grid gap-4">
+            @foreach (var item in doanhThuTheoNgay)
+            {
+                <div class="bar">
+                    <div class="flex justify-between gap-3 text-sm font-black">
+                        <span>@item.Item1.ToString("dd/MM/yyyy")</span>
+                        <span>@Money(item.Item2) · @item.Item3 đơn</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="@BarWidth(item.Item2)"></div></div>
+                </div>
+            }
+            @if (!doanhThuTheoNgay.Any())
+            {
+                <p class="text-sm font-bold text-[#60746c]">Không có đơn hàng trong khoảng thời gian này.</p>
+            }
+        </div>
+    </div>
+
+    <aside class="grid content-start gap-6">
+        <section class="ad-card p-5">
+            <h3 class="mb-4 text-xl font-black uppercase">Top sản phẩm</h3>
+            <div class="grid gap-3">
+                @foreach (var item in topSanPhams)
+                {
+                    <div class="rounded-2xl bg-[#f7faf8] p-4">
+                        <div class="flex justify-between gap-3 font-black">
+                            <span>@item.Item1</span>
+                            <span>@item.Item2</span>
+                        </div>
+                        <p class="mt-1 text-sm font-bold text-[#60746c]">@Money(item.Item3)</p>
+                    </div>
+                }
+                @if (!topSanPhams.Any())
+                {
+                    <p class="text-sm font-bold text-[#60746c]">Chưa có dữ liệu sản phẩm.</p>
+                }
+            </div>
+        </section>
+
+        <section class="ad-card p-5">
+            <h3 class="mb-4 text-xl font-black uppercase">Nguồn dữ liệu</h3>
+            <p class="text-sm font-bold leading-7 text-[#60746c]">
+                Báo cáo lấy từ bảng `DonHang` và `ChiTietDonHang`, loại các đơn có trạng thái `DA_HUY`.
+            </p>
+        </section>
+    </aside>
+</section>

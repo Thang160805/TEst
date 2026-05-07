@@ -1,0 +1,1194 @@
+@{
+    var khachHang = ViewBag.KhachHang as DACN.Models.TaiKhoan;
+    var chiTietGioHang = ViewBag.ChiTietGioHang as IEnumerable<DACN.Models.ChiTietGioHang> ?? Enumerable.Empty<DACN.Models.ChiTietGioHang>();
+    decimal tamTinh = ViewBag.TamTinh is decimal tamTinhValue ? tamTinhValue : 0m;
+    decimal phiGiaoHang = ViewBag.PhiGiaoHang is decimal phiValue ? phiValue : 0m;
+    var jsonOptions = new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+    };
+    var checkoutItemsJson = System.Text.Json.JsonSerializer.Serialize(
+        chiTietGioHang.Select(item =>
+        {
+            var tienTopping = item.ChiTietGioHangToppings.Sum(topping => topping.DonGia * topping.SoLuong);
+            return new
+            {
+                name = item.SanPham?.TenSanPham ?? "San pham",
+                option = item.KichCo?.TenKichCo ?? "Mac dinh",
+                qty = item.SoLuong,
+                price = (item.DonGia + tienTopping) * item.SoLuong,
+                image = string.IsNullOrWhiteSpace(item.SanPham?.HinhAnh)
+                    ? "https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee-PNG-Free-Download.png"
+                    : item.SanPham!.HinhAnh
+            };
+        }),
+        jsonOptions);
+    var checkoutTotalsJson = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        subtotal = tamTinh,
+        shipping = phiGiaoHang,
+        count = chiTietGioHang.Sum(item => item.SoLuong)
+    }, jsonOptions);
+    ViewData["Title"] = "Thanh toán";
+}
+
+@section Styles {
+    <style>
+        .checkout-page {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 9%, rgba(0, 168, 98, .24), transparent 28%),
+                radial-gradient(circle at 82% 18%, rgba(255, 255, 255, .1), transparent 22%),
+                linear-gradient(135deg, #001f1a 0%, #00130f 54%, #000806 100%);
+        }
+
+        .checkout-page::before {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .024) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+            background-size: 6.8rem 6.8rem;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 78%);
+            content: "";
+        }
+
+        .checkout-shell {
+            width: min(1180px, calc(100% - 2rem));
+            margin-inline: auto;
+        }
+
+        .checkout-breadcrumb a {
+            color: rgba(255, 255, 255, .68);
+            transition: color .22s ease;
+        }
+
+        .checkout-breadcrumb a:hover {
+            color: #7ee6b6;
+        }
+
+        .checkout-title {
+            color: #fff;
+            font-size: clamp(2.75rem, 6.4vw, 6.2rem);
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: 0;
+            text-transform: uppercase;
+            text-shadow: 0 26px 80px rgba(0, 0, 0, .44);
+        }
+
+        .checkout-hero {
+            position: relative;
+        }
+
+        .checkout-hero::after {
+            position: absolute;
+            top: 36%;
+            right: 8%;
+            z-index: -1;
+            width: min(32vw, 24rem);
+            height: min(32vw, 24rem);
+            border-radius: 999px;
+            background: rgba(0, 168, 98, .22);
+            filter: blur(54px);
+            content: "";
+        }
+
+        .checkout-leaf {
+            position: absolute;
+            z-index: 2;
+            width: 5rem;
+            height: 2rem;
+            border-radius: 100% 0 100% 0;
+            pointer-events: none;
+            background:
+                linear-gradient(135deg, rgba(255, 255, 255, .34), transparent 28%),
+                linear-gradient(135deg, #89df78, #198a50 58%, #075135);
+            box-shadow: 0 16px 36px rgba(0, 0, 0, .28);
+            animation: checkoutLeafFloat 6.4s ease-in-out infinite;
+        }
+
+        .checkout-leaf::after {
+            position: absolute;
+            top: 50%;
+            left: 10%;
+            width: 78%;
+            height: 1px;
+            background: rgba(255, 255, 255, .38);
+            content: "";
+            transform: rotate(-9deg);
+        }
+
+        .checkout-card {
+            border: 1px solid rgba(255, 255, 255, .86);
+            border-radius: 32px;
+            color: #061713;
+            background: linear-gradient(180deg, #fff 0%, #f8f7f4 100%);
+            box-shadow: 0 30px 86px rgba(0, 0, 0, .28);
+        }
+
+        .summary-card {
+            border: 1px solid rgba(255, 255, 255, .9);
+            border-radius: 34px;
+            color: #061713;
+            background:
+                radial-gradient(circle at 18% 8%, rgba(0, 117, 74, .08), transparent 30%),
+                linear-gradient(180deg, #fff 0%, #f8f7f4 100%);
+            box-shadow: 0 34px 96px rgba(0, 0, 0, .34);
+        }
+
+        .checkout-card-title {
+            color: #061713;
+            font-size: clamp(1.25rem, 2vw, 1.65rem);
+            font-weight: 900;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+
+        .checkout-label {
+            display: grid;
+            gap: .62rem;
+            color: rgba(6, 23, 19, .72);
+            font-size: .76rem;
+            font-weight: 900;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .checkout-input,
+        .checkout-textarea {
+            width: 100%;
+            border: 1px solid rgba(0, 31, 24, .12);
+            border-radius: 18px;
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, .055);
+            font-size: .95rem;
+            font-weight: 700;
+            outline: none;
+            transition: border-color .22s ease, box-shadow .22s ease, background .22s ease;
+        }
+
+        .checkout-input {
+            min-height: 3.35rem;
+            padding: 0 1.1rem;
+        }
+
+        .checkout-textarea {
+            min-height: 8.2rem;
+            resize: vertical;
+            padding: 1rem 1.1rem;
+        }
+
+        .checkout-input::placeholder,
+        .checkout-textarea::placeholder {
+            color: rgba(6, 23, 19, .36);
+            font-weight: 700;
+            text-transform: none;
+        }
+
+        .checkout-input:focus,
+        .checkout-textarea:focus {
+            border-color: rgba(0, 117, 74, .6);
+            box-shadow: 0 0 0 4px rgba(0, 117, 74, .13), 0 16px 34px rgba(0, 0, 0, .08);
+        }
+
+        .checkout-input.input-error,
+        .checkout-textarea.input-error {
+            border-color: #dc2626;
+            background: #fff7f7;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, .1);
+        }
+
+        .error-message {
+            min-height: 1.05rem;
+            color: #dc2626;
+            font-size: .76rem;
+            font-weight: 800;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+
+        .soft-checkbox {
+            display: inline-flex;
+            align-items: center;
+            gap: .7rem;
+            color: rgba(6, 23, 19, .72);
+            font-size: .92rem;
+            font-weight: 800;
+        }
+
+        .soft-checkbox input {
+            width: 1.15rem;
+            height: 1.15rem;
+            border-radius: .35rem;
+            accent-color: #006241;
+        }
+
+        .choice-card,
+        .payment-card,
+        .wallet-card {
+            border: 1px solid rgba(0, 31, 24, .1);
+            border-radius: 1.35rem;
+            background: #fff;
+            box-shadow: 0 14px 32px rgba(0, 0, 0, .06);
+            cursor: pointer;
+            transition: transform .24s ease, border-color .24s ease, background .24s ease, color .24s ease, box-shadow .24s ease;
+        }
+
+        .choice-card:hover,
+        .payment-card:hover,
+        .wallet-card:hover {
+            transform: translateY(-3px);
+            border-color: rgba(0, 117, 74, .32);
+        }
+
+        .choice-card.active,
+        .payment-card.active,
+        .wallet-card.active {
+            border-color: #006241;
+            color: #fff;
+            background: linear-gradient(135deg, #00754a, #006241);
+            box-shadow: 0 18px 42px rgba(0, 117, 74, .28);
+        }
+
+        .choice-card input,
+        .payment-card input,
+        .wallet-card input {
+            accent-color: #006241;
+        }
+
+        .payment-extra {
+            display: none;
+        }
+
+        .payment-extra.show {
+            display: block;
+        }
+
+        .bank-box {
+            border: 1px solid rgba(0, 117, 74, .18);
+            border-radius: 24px;
+            background: #e7f5ef;
+        }
+
+        .product-thumb {
+            background:
+                radial-gradient(circle at 32% 22%, rgba(255, 255, 255, .95), transparent 30%),
+                linear-gradient(135deg, #fff 0%, #f5eee8 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 16px 28px rgba(0, 0, 0, .1);
+        }
+
+        .coupon-input {
+            min-height: 3.15rem;
+            border: 1px solid rgba(0, 31, 24, .12);
+            border-radius: 999px;
+            padding: 0 1.05rem;
+            color: #061713;
+            background: #fff;
+            font-size: .9rem;
+            font-weight: 800;
+            outline: none;
+            transition: border-color .22s ease, box-shadow .22s ease;
+        }
+
+        .coupon-input:focus {
+            border-color: rgba(0, 117, 74, .6);
+            box-shadow: 0 0 0 4px rgba(0, 117, 74, .12);
+        }
+
+        .checkout-green-btn,
+        .checkout-light-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 3.35rem;
+            border-radius: 999px;
+            padding: .85rem 1.5rem;
+            font-size: .82rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .25s ease, box-shadow .25s ease, background .25s ease, opacity .25s ease;
+        }
+
+        .checkout-green-btn {
+            color: #fff;
+            background: linear-gradient(135deg, #00754a, #006241);
+            box-shadow: 0 20px 44px rgba(0, 117, 74, .3);
+        }
+
+        .checkout-green-btn:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, #008b59, #006b45);
+            box-shadow: 0 28px 58px rgba(0, 117, 74, .4);
+        }
+
+        .checkout-green-btn:disabled {
+            cursor: wait;
+            opacity: .78;
+            transform: none;
+        }
+
+        .checkout-light-btn {
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, .16);
+        }
+
+        .checkout-light-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 26px 54px rgba(0, 0, 0, .24);
+        }
+
+        .checkout-reveal {
+            transform: translateY(34px);
+            opacity: 0;
+            transition: transform .7s ease, opacity .7s ease;
+        }
+
+        .checkout-reveal.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .success-backdrop {
+            background: rgba(0, 14, 11, .72);
+            backdrop-filter: blur(16px);
+        }
+
+        .success-modal {
+            transform: translateY(18px) scale(.96);
+            border-radius: 34px;
+            opacity: 0;
+            transition: transform .28s ease, opacity .28s ease;
+        }
+
+        .success-backdrop.show .success-modal {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .loading-dot {
+            display: inline-block;
+            width: .45rem;
+            height: .45rem;
+            border-radius: 999px;
+            background: currentColor;
+            animation: loadingPulse .85s ease-in-out infinite;
+        }
+
+        .loading-dot:nth-child(2) {
+            animation-delay: .12s;
+        }
+
+        .loading-dot:nth-child(3) {
+            animation-delay: .24s;
+        }
+
+        @@keyframes checkoutLeafFloat {
+            0%, 100% {
+                transform: translate3d(0, 0, 0) rotate(-18deg);
+            }
+            50% {
+                transform: translate3d(16px, -20px, 0) rotate(8deg);
+            }
+        }
+
+        @@keyframes loadingPulse {
+            0%, 100% {
+                transform: translateY(0);
+                opacity: .45;
+            }
+            50% {
+                transform: translateY(-4px);
+                opacity: 1;
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .checkout-shell {
+                width: min(100% - 1rem, 42rem);
+            }
+
+            .checkout-card,
+            .summary-card,
+            .success-modal {
+                border-radius: 26px;
+            }
+
+            .checkout-title {
+                font-size: clamp(2.55rem, 14vw, 4.4rem);
+            }
+        }
+    </style>
+}
+
+<div class="checkout-page min-h-screen pt-28">
+    <span class="checkout-leaf left-[6vw] top-40" aria-hidden="true"></span>
+    <span class="checkout-leaf right-[9vw] top-[25rem] [animation-delay:-2.4s]" aria-hidden="true"></span>
+    <span class="checkout-leaf bottom-[18rem] left-[16vw] hidden opacity-60 [animation-delay:-4.2s] lg:block" aria-hidden="true"></span>
+
+    <section class="checkout-hero checkout-shell pb-14 pt-7 sm:pt-12">
+        <div class="checkout-breadcrumb checkout-reveal mb-7 text-sm font-bold">
+            <a href="/#trang-chu">Trang chủ</a>
+            <span class="mx-2 text-white/35">/</span>
+            <a href="/Menu">Giỏ hàng</a>
+            <span class="mx-2 text-white/35">/</span>
+            <span class="text-white">Thanh toán</span>
+        </div>
+
+        <div class="checkout-reveal max-w-4xl">
+            <p class="mb-4 text-xs font-black uppercase tracking-[.34em] text-white/68">Hoàn tất đơn hàng</p>
+            <h1 class="checkout-title mb-5">THANH TOÁN</h1>
+            <p class="max-w-2xl text-base font-semibold leading-8 text-white/76 sm:text-lg">
+                Hoàn tất đơn hàng và thưởng thức ly cà phê yêu thích của bạn.
+            </p>
+        </div>
+    </section>
+
+    <section class="checkout-shell grid gap-7 pb-24 lg:grid-cols-[1fr_25rem] lg:items-start">
+        <form id="checkout-form" class="grid gap-7" method="post" action="/ThanhToan/DatHang" novalidate>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hinhThucNhanHang" value="GIAO_HANG" />
+            <input id="post-name" type="hidden" name="tenNguoiNhan" value="@(khachHang?.HoTen ?? "")" />
+            <input id="post-phone" type="hidden" name="soDienThoaiNhan" value="@(khachHang?.SoDienThoai ?? "")" />
+            <input id="post-email" type="hidden" name="emailNhan" value="@(khachHang?.Email ?? "")" />
+            <input id="post-city" type="hidden" name="tinhThanh" />
+            <input id="post-district" type="hidden" name="quanHuyen" />
+            <input id="post-ward" type="hidden" name="phuongXa" />
+            <input id="post-address" type="hidden" name="diaChiChiTiet" />
+            <input id="post-note" type="hidden" name="ghiChuKhachHang" />
+            <input id="post-payment-method" type="hidden" name="phuongThucThanhToan" value="TIEN_MAT" />
+            <input id="post-coupon" type="hidden" name="maCode" />
+            <section class="checkout-card checkout-reveal p-5 sm:p-7 lg:p-8">
+                <div class="mb-7 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="mb-2 text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Bước 1</p>
+                        <h2 class="checkout-card-title">Thông tin khách hàng</h2>
+                    </div>
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e7f5ef] text-[#00754a]">
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    </span>
+                </div>
+
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="checkout-label">
+                        Họ và tên
+                        <input id="customer-name" class="checkout-input" type="text" placeholder="Nhập họ và tên của bạn" autocomplete="name" data-field="name" />
+                        <span class="error-message" data-error-for="name"></span>
+                    </label>
+
+                    <label class="checkout-label">
+                        Số điện thoại
+                        <input id="customer-phone" class="checkout-input" type="tel" placeholder="Ví dụ: 0901234567" autocomplete="tel" data-field="phone" />
+                        <span class="error-message" data-error-for="phone"></span>
+                    </label>
+
+                    <label class="checkout-label md:col-span-2">
+                        Email
+                        <input id="customer-email" class="checkout-input" type="email" placeholder="Nhập email để nhận xác nhận đơn hàng" autocomplete="email" data-field="email" />
+                        <span class="error-message" data-error-for="email"></span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="checkout-card checkout-reveal p-5 sm:p-7 lg:p-8">
+                <div class="mb-7 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="mb-2 text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Bước 2</p>
+                        <h2 class="checkout-card-title">Địa chỉ giao hàng</h2>
+                    </div>
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e7f5ef] text-[#00754a]">
+                        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                    </span>
+                </div>
+
+                <div class="grid gap-5 md:grid-cols-2">
+                    <label class="checkout-label">
+                        Tỉnh / Thành phố
+                        <input class="checkout-input" type="text" placeholder="Ví dụ: TP. Hồ Chí Minh" autocomplete="address-level1" data-field="city" />
+                        <span class="error-message" data-error-for="city"></span>
+                    </label>
+
+                    <label class="checkout-label">
+                        Quận / Huyện
+                        <input class="checkout-input" type="text" placeholder="Ví dụ: Quận 1" autocomplete="address-level2" data-field="district" />
+                        <span class="error-message" data-error-for="district"></span>
+                    </label>
+
+                    <label class="checkout-label">
+                        Phường / Xã
+                        <input class="checkout-input" type="text" placeholder="Ví dụ: Phường Bến Nghé" autocomplete="address-level3" data-field="ward" />
+                        <span class="error-message" data-error-for="ward"></span>
+                    </label>
+
+                    <label class="checkout-label">
+                        Địa chỉ cụ thể
+                        <input class="checkout-input" type="text" placeholder="Số nhà, tên đường, tòa nhà..." autocomplete="street-address" data-field="address" />
+                        <span class="error-message" data-error-for="address"></span>
+                    </label>
+
+                    <label class="checkout-label md:col-span-2">
+                        Ghi chú cho shipper
+                        <textarea class="checkout-textarea" placeholder="Ví dụ: Gọi trước khi giao, để tại lễ tân..." data-field="note"></textarea>
+                        <span class="error-message" data-error-for="note"></span>
+                    </label>
+                </div>
+
+                <div class="mt-6 flex flex-col gap-5">
+                    <label class="soft-checkbox">
+                        <input type="checkbox" id="save-address" />
+                        <span>Lưu địa chỉ này cho lần sau</span>
+                    </label>
+
+                    <div>
+                        <p class="mb-3 text-xs font-black uppercase tracking-[.16em] text-[#061713]/60">Thời gian giao</p>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <label class="choice-card active flex items-center gap-3 p-4" data-delivery-card>
+                                <input class="sr-only" type="radio" name="delivery-time" value="now" checked />
+                                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e7f5ef] text-[#00754a]">
+                                    <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                                </span>
+                                <span>
+                                    <span class="block font-black">Giao ngay</span>
+                                    <span class="block text-sm font-bold opacity-70">Dự kiến 25-35 phút</span>
+                                </span>
+                            </label>
+
+                            <label class="choice-card flex items-center gap-3 p-4" data-delivery-card>
+                                <input class="sr-only" type="radio" name="delivery-time" value="schedule" />
+                                <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e7f5ef] text-[#00754a]">
+                                    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                                </span>
+                                <span>
+                                    <span class="block font-black">Chọn thời gian</span>
+                                    <span class="block text-sm font-bold opacity-70">Đặt lịch giao phù hợp</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <div id="schedule-fields" class="mt-5 hidden grid gap-5 rounded-[1.5rem] bg-[#f0f7f3] p-4 md:grid-cols-2">
+                            <label class="checkout-label">
+                                Ngày giao
+                                <input id="delivery-date" class="checkout-input" type="date" data-field="deliveryDate" />
+                                <span class="error-message" data-error-for="deliveryDate"></span>
+                            </label>
+                            <label class="checkout-label">
+                                Giờ giao
+                                <input id="delivery-hour" class="checkout-input" type="time" data-field="deliveryHour" />
+                                <span class="error-message" data-error-for="deliveryHour"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="checkout-card checkout-reveal p-5 sm:p-7 lg:p-8">
+                <div class="mb-7 flex items-start justify-between gap-4">
+                    <div>
+                        <p class="mb-2 text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Bước 3</p>
+                        <h2 class="checkout-card-title">Phương thức thanh toán</h2>
+                    </div>
+                    <span class="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e7f5ef] text-[#00754a]">
+                        <i class="fa-regular fa-credit-card" aria-hidden="true"></i>
+                    </span>
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="payment-card active flex items-center gap-3 p-4" data-payment-card>
+                        <input class="sr-only" type="radio" name="payment-method" value="cod" checked />
+                        <i class="fa-solid fa-truck-fast text-xl" aria-hidden="true"></i>
+                        <span class="font-black">Thanh toán khi nhận hàng</span>
+                    </label>
+
+                    <label class="payment-card flex items-center gap-3 p-4" data-payment-card>
+                        <input class="sr-only" type="radio" name="payment-method" value="card" />
+                        <i class="fa-regular fa-credit-card text-xl" aria-hidden="true"></i>
+                        <span class="font-black">Thẻ ngân hàng</span>
+                    </label>
+
+                    <label class="payment-card flex items-center gap-3 p-4" data-payment-card>
+                        <input class="sr-only" type="radio" name="payment-method" value="wallet" />
+                        <i class="fa-solid fa-wallet text-xl" aria-hidden="true"></i>
+                        <span class="font-black">Ví điện tử</span>
+                    </label>
+
+                    <label class="payment-card flex items-center gap-3 p-4" data-payment-card>
+                        <input class="sr-only" type="radio" name="payment-method" value="transfer" />
+                        <i class="fa-solid fa-building-columns text-xl" aria-hidden="true"></i>
+                        <span class="font-black">Chuyển khoản ngân hàng</span>
+                    </label>
+                </div>
+
+                <div id="card-fields" class="payment-extra mt-6 rounded-[1.5rem] bg-[#f0f7f3] p-4">
+                    <div class="grid gap-5 md:grid-cols-2">
+                        <label class="checkout-label md:col-span-2">
+                            Số thẻ
+                            <input class="checkout-input" type="text" inputmode="numeric" placeholder="1234 5678 9012 3456" data-field="cardNumber" />
+                            <span class="error-message" data-error-for="cardNumber"></span>
+                        </label>
+                        <label class="checkout-label">
+                            Tên chủ thẻ
+                            <input class="checkout-input" type="text" placeholder="Tên in trên thẻ" data-field="cardName" />
+                            <span class="error-message" data-error-for="cardName"></span>
+                        </label>
+                        <label class="checkout-label">
+                            Ngày hết hạn
+                            <input class="checkout-input" type="text" placeholder="MM/YY" data-field="cardExpiry" />
+                            <span class="error-message" data-error-for="cardExpiry"></span>
+                        </label>
+                        <label class="checkout-label">
+                            CVV
+                            <input class="checkout-input" type="password" inputmode="numeric" placeholder="3 chữ số" maxlength="4" data-field="cardCvv" />
+                            <span class="error-message" data-error-for="cardCvv"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="wallet-fields" class="payment-extra mt-6 rounded-[1.5rem] bg-[#f0f7f3] p-4">
+                    <p class="mb-3 text-xs font-black uppercase tracking-[.16em] text-[#061713]/60">Chọn ví điện tử</p>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <label class="wallet-card active flex items-center justify-center gap-2 p-4 text-center font-black" data-wallet-card>
+                            <input class="sr-only" type="radio" name="wallet-provider" value="Momo" checked />
+                            Momo
+                        </label>
+                        <label class="wallet-card flex items-center justify-center gap-2 p-4 text-center font-black" data-wallet-card>
+                            <input class="sr-only" type="radio" name="wallet-provider" value="ZaloPay" />
+                            ZaloPay
+                        </label>
+                        <label class="wallet-card flex items-center justify-center gap-2 p-4 text-center font-black" data-wallet-card>
+                            <input class="sr-only" type="radio" name="wallet-provider" value="VNPay" />
+                            VNPay
+                        </label>
+                    </div>
+                </div>
+
+                <div id="transfer-fields" class="payment-extra mt-6">
+                    <div class="bank-box grid gap-3 p-5 text-sm font-bold text-[#061713]/76">
+                        <p><span class="font-black text-[#006241]">Ngân hàng:</span> Vietcombank</p>
+                        <p><span class="font-black text-[#006241]">Số tài khoản:</span> 0123456789</p>
+                        <p><span class="font-black text-[#006241]">Chủ tài khoản:</span> I'M WEB BUILD COFFEE</p>
+                    </div>
+                </div>
+            </section>
+        </form>
+
+        <aside class="summary-card checkout-reveal p-5 sm:p-6 lg:sticky lg:top-28">
+            <div class="mb-6 flex items-center justify-between">
+                <h2 class="text-2xl font-black uppercase">Tóm tắt đơn hàng</h2>
+                <span class="rounded-full bg-[#e7f5ef] px-3 py-1 text-xs font-black text-[#00754a]">4 món</span>
+            </div>
+
+            <div class="grid gap-4">
+                <article class="flex gap-3">
+                    <div class="product-thumb flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl p-2">
+                        <img class="h-full w-full object-contain" src="https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee.png" alt="Mocha Đá Xay" />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex justify-between gap-3">
+                            <h3 class="font-black leading-tight">Mocha Đá Xay</h3>
+                            <p class="shrink-0 font-black text-[#00754a]">$10.40</p>
+                        </div>
+                        <p class="mt-1 text-sm font-bold text-[#061713]/55">Size Vừa</p>
+                        <p class="mt-1 text-sm font-black text-[#061713]/70">x2</p>
+                    </div>
+                </article>
+
+                <article class="flex gap-3">
+                    <div class="product-thumb flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl p-2">
+                        <img class="h-full w-full object-contain" src="https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee-PNG-Free-Download.png" alt="Latte Caramel" />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex justify-between gap-3">
+                            <h3 class="font-black leading-tight">Latte Caramel</h3>
+                            <p class="shrink-0 font-black text-[#00754a]">$4.80</p>
+                        </div>
+                        <p class="mt-1 text-sm font-bold text-[#061713]/55">Size Nhỏ</p>
+                        <p class="mt-1 text-sm font-black text-[#061713]/70">x1</p>
+                    </div>
+                </article>
+
+                <article class="flex gap-3">
+                    <div class="product-thumb flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl p-2">
+                        <img class="h-full w-full object-contain" src="https://pngimg.com/uploads/croissant/croissant_PNG49.png" alt="Bánh Croissant Bơ" />
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex justify-between gap-3">
+                            <h3 class="font-black leading-tight">Bánh Croissant Bơ</h3>
+                            <p class="shrink-0 font-black text-[#00754a]">$2.90</p>
+                        </div>
+                        <p class="mt-1 text-sm font-bold text-[#061713]/55">Ăn kèm</p>
+                        <p class="mt-1 text-sm font-black text-[#061713]/70">x1</p>
+                    </div>
+                </article>
+            </div>
+
+            <div class="my-6 h-px bg-[#061713]/10"></div>
+
+            <div>
+                <p class="mb-3 text-xs font-black uppercase tracking-[.16em] text-[#061713]/58">Mã giảm giá</p>
+                <div class="grid gap-3 sm:grid-cols-[1fr_auto] lg:grid-cols-1 xl:grid-cols-[1fr_auto]">
+                    <input id="coupon-code" class="coupon-input" type="text" placeholder="Nhập mã giảm giá" autocomplete="off" />
+                    <button id="apply-coupon" class="checkout-green-btn !min-h-[3.15rem] px-5" type="button">Áp dụng</button>
+                </div>
+                <p id="coupon-note" class="mt-2 text-xs font-bold text-[#061713]/45">Mã sẽ được kiểm tra với dữ liệu MaGiamGia khi đặt hàng.</p>
+            </div>
+
+            <div class="my-6 h-px bg-[#061713]/10"></div>
+
+            <div class="grid gap-3 text-sm font-bold text-[#061713]/68">
+                <div class="flex justify-between gap-4">
+                    <span>Tạm tính</span>
+                    <span id="subtotal">$18.10</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span>Phí giao hàng</span>
+                    <span id="shipping-fee">$1.50</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <span>Giảm giá</span>
+                    <span id="discount-amount" class="text-[#00754a]">-$0.00</span>
+                </div>
+            </div>
+
+            <div class="my-6 h-px bg-[#061713]/10"></div>
+
+            <div class="mb-6 flex items-end justify-between gap-4">
+                <span class="text-base font-black uppercase">Tổng cộng</span>
+                <span id="grand-total" class="text-4xl font-black text-[#00754a]">$19.60</span>
+            </div>
+
+            <button id="place-order" class="checkout-green-btn w-full" type="button">
+                <span data-order-label>ĐẶT HÀNG NGAY</span>
+            </button>
+            <p class="mt-4 text-center text-xs font-semibold leading-5 text-[#061713]/52">
+                Bằng việc đặt hàng, bạn đồng ý với điều khoản dịch vụ của chúng tôi.
+            </p>
+        </aside>
+    </section>
+
+    <div id="success-modal" class="success-backdrop fixed inset-0 z-[80] hidden items-center justify-center px-4 py-10">
+        <div class="success-modal w-full max-w-[34rem] bg-white p-7 text-center text-[#061713] shadow-[0_44px_130px_rgba(0,0,0,.46)] sm:p-10">
+            <div class="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#e7f5ef] text-4xl text-[#00754a]">
+                <i class="fa-solid fa-check" aria-hidden="true"></i>
+            </div>
+            <h2 class="mb-4 text-3xl font-black uppercase sm:text-4xl">ĐẶT HÀNG THÀNH CÔNG!</h2>
+            <p class="mx-auto mb-5 max-w-md text-sm font-semibold leading-7 text-[#061713]/64 sm:text-base">
+                Cảm ơn bạn đã đặt hàng. Chúng tôi sẽ liên hệ xác nhận trong ít phút.
+            </p>
+            <p class="mb-7 inline-flex rounded-full bg-[#e7f5ef] px-5 py-3 text-lg font-black text-[#00754a]">
+                <span id="order-code">#CF2026-1842</span>
+            </p>
+            <div class="grid gap-3 sm:grid-cols-2">
+                <button id="track-order" class="checkout-green-btn w-full" type="button">THEO DÕI ĐƠN HÀNG</button>
+                <a class="checkout-light-btn w-full" href="/Menu">TIẾP TỤC MUA SẮM</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const checkoutItems = @Html.Raw(checkoutItemsJson);
+            const checkoutTotals = @Html.Raw(checkoutTotalsJson);
+            const subtotal = Number(checkoutTotals.subtotal || 0);
+            const shipping = Number(checkoutTotals.shipping || 0);
+            let discountRate = 0;
+            let isSubmitting = false;
+
+            const form = document.getElementById("checkout-form");
+            const paymentCards = Array.from(document.querySelectorAll("[data-payment-card]"));
+            const walletCards = Array.from(document.querySelectorAll("[data-wallet-card]"));
+            const deliveryCards = Array.from(document.querySelectorAll("[data-delivery-card]"));
+            const scheduleFields = document.getElementById("schedule-fields");
+            const couponInput = document.getElementById("coupon-code");
+            const couponNote = document.getElementById("coupon-note");
+            const applyCouponButton = document.getElementById("apply-coupon");
+            const placeOrderButton = document.getElementById("place-order");
+            const orderLabel = placeOrderButton?.querySelector("[data-order-label]");
+            const successModal = document.getElementById("success-modal");
+            const orderCode = document.getElementById("order-code");
+            const cartCount = document.getElementById("cart-count");
+
+            const money = (value) => new Intl.NumberFormat("vi-VN", {
+                style: "currency",
+                currency: "VND",
+                maximumFractionDigits: 0
+            }).format(Number(value) || 0);
+            const activePayment = () => document.querySelector('input[name="payment-method"]:checked')?.value || "cod";
+            const activeDelivery = () => document.querySelector('input[name="delivery-time"]:checked')?.value || "now";
+
+            const fieldRules = {
+                name: {
+                    required: true,
+                    message: "Vui lòng nhập họ và tên."
+                },
+                phone: {
+                    required: true,
+                    validate: (value) => value.replace(/\D/g, "").length >= 9,
+                    message: "Số điện thoại cần có ít nhất 9 số."
+                },
+                email: {
+                    required: true,
+                    validate: (value) => /^[^\s\x40]+\x40[^\s\x40]+\.[^\s\x40]+$/.test(value),
+                    message: "Email chưa đúng định dạng."
+                },
+                city: {
+                    required: true,
+                    message: "Vui lòng nhập tỉnh hoặc thành phố."
+                },
+                district: {
+                    required: true,
+                    message: "Vui lòng nhập quận hoặc huyện."
+                },
+                ward: {
+                    required: true,
+                    message: "Vui lòng nhập phường hoặc xã."
+                },
+                address: {
+                    required: true,
+                    message: "Vui lòng nhập địa chỉ cụ thể."
+                },
+                deliveryDate: {
+                    requiredWhen: () => activeDelivery() === "schedule",
+                    message: "Vui lòng chọn ngày giao hàng."
+                },
+                deliveryHour: {
+                    requiredWhen: () => activeDelivery() === "schedule",
+                    message: "Vui lòng chọn giờ giao hàng."
+                },
+                cardNumber: {
+                    requiredWhen: () => activePayment() === "card",
+                    validate: (value) => value.replace(/\D/g, "").length >= 12,
+                    message: "Vui lòng nhập số thẻ hợp lệ."
+                },
+                cardName: {
+                    requiredWhen: () => activePayment() === "card",
+                    message: "Vui lòng nhập tên chủ thẻ."
+                },
+                cardExpiry: {
+                    requiredWhen: () => activePayment() === "card",
+                    validate: (value) => /^(0[1-9]|1[0-2])\/\d{2}$/.test(value.trim()),
+                    message: "Ngày hết hạn cần có dạng MM/YY."
+                },
+                cardCvv: {
+                    requiredWhen: () => activePayment() === "card",
+                    validate: (value) => /^\d{3,4}$/.test(value.trim()),
+                    message: "CVV cần có 3-4 chữ số."
+                }
+            };
+
+            const showToast = (message) => {
+                if (typeof window.hienThongBao === "function") {
+                    window.hienThongBao(message);
+                    return;
+                }
+
+                let toast = document.getElementById("checkout-toast");
+                if (!toast) {
+                    toast = document.createElement("div");
+                    toast.id = "checkout-toast";
+                    toast.className = "fixed bottom-5 right-5 z-[90] rounded-full bg-[#00754a] px-5 py-3 text-sm font-black text-white shadow-2xl transition";
+                    document.body.appendChild(toast);
+                }
+
+                toast.textContent = message;
+                toast.style.opacity = "1";
+                clearTimeout(window.__checkoutToastTimer);
+                window.__checkoutToastTimer = setTimeout(() => {
+                    toast.style.opacity = "0";
+                }, 2600);
+            };
+
+            const setFieldState = (field, message = "") => {
+                const input = document.querySelector(`[data-field="${field}"]`);
+                const error = document.querySelector(`[data-error-for="${field}"]`);
+                if (!input || !error) return;
+
+                input.classList.toggle("input-error", Boolean(message));
+                input.setAttribute("aria-invalid", String(Boolean(message)));
+                error.textContent = message;
+            };
+
+            const validateField = (field, shouldShow = true) => {
+                const rule = fieldRules[field];
+                const input = document.querySelector(`[data-field="${field}"]`);
+                if (!rule || !input) return true;
+
+                const value = input.value.trim();
+                const isRequired = rule.required || rule.requiredWhen?.();
+                let message = "";
+
+                if (isRequired && !value) {
+                    message = rule.message || "Vui lòng nhập thông tin này.";
+                } else if (value && rule.validate && !rule.validate(value)) {
+                    message = rule.message || "Thông tin chưa hợp lệ.";
+                }
+
+                if (shouldShow) setFieldState(field, message);
+                return !message;
+            };
+
+            const validateAll = () => {
+                let firstInvalid = null;
+
+                Object.keys(fieldRules).forEach((field) => {
+                    const isValid = validateField(field, true);
+                    const input = document.querySelector(`[data-field="${field}"]`);
+                    if (!isValid && !firstInvalid && input) firstInvalid = input;
+                });
+
+                return firstInvalid;
+            };
+
+            const clearInactivePaymentErrors = () => {
+                if (activePayment() !== "card") {
+                    ["cardNumber", "cardName", "cardExpiry", "cardCvv"].forEach((field) => setFieldState(field, ""));
+                }
+            };
+
+            const updatePaymentExtras = () => {
+                const method = activePayment();
+                document.getElementById("card-fields")?.classList.toggle("show", method === "card");
+                document.getElementById("wallet-fields")?.classList.toggle("show", method === "wallet");
+                document.getElementById("transfer-fields")?.classList.toggle("show", method === "transfer");
+                clearInactivePaymentErrors();
+            };
+
+            const updateDeliveryFields = () => {
+                const scheduled = activeDelivery() === "schedule";
+                scheduleFields?.classList.toggle("hidden", !scheduled);
+                if (!scheduled) {
+                    setFieldState("deliveryDate", "");
+                    setFieldState("deliveryHour", "");
+                }
+            };
+
+            const paymentValueForPost = () => {
+                const method = activePayment();
+                if (method === "card") return "THE";
+                if (method === "wallet") return document.querySelector('input[name="wallet-provider"]:checked')?.value?.toUpperCase() || "MOMO";
+                if (method === "transfer") return "CHUYEN_KHOAN";
+                return "TIEN_MAT";
+            };
+
+            const syncPostFields = () => {
+                document.getElementById("post-name").value = document.querySelector('[data-field="name"]')?.value?.trim() || "";
+                document.getElementById("post-phone").value = document.querySelector('[data-field="phone"]')?.value?.trim() || "";
+                document.getElementById("post-email").value = document.querySelector('[data-field="email"]')?.value?.trim() || "";
+                document.getElementById("post-city").value = document.querySelector('[data-field="city"]')?.value?.trim() || "";
+                document.getElementById("post-district").value = document.querySelector('[data-field="district"]')?.value?.trim() || "";
+                document.getElementById("post-ward").value = document.querySelector('[data-field="ward"]')?.value?.trim() || "";
+                document.getElementById("post-address").value = document.querySelector('[data-field="address"]')?.value?.trim() || "";
+                document.getElementById("post-note").value = document.querySelector('[data-field="note"]')?.value?.trim() || "";
+                document.getElementById("post-payment-method").value = paymentValueForPost();
+                document.getElementById("post-coupon").value = couponInput?.value?.trim() || "";
+            };
+
+            const renderSummaryItems = () => {
+                const container = document.querySelector(".summary-card .grid.gap-4");
+                const countPill = document.querySelector(".summary-card .mb-6 span");
+                if (!container || !Array.isArray(checkoutItems) || !checkoutItems.length) return;
+
+                container.innerHTML = checkoutItems.map((item) => `
+                    <article class="flex gap-3">
+                        <div class="product-thumb flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl p-2">
+                            <img class="h-full w-full object-contain" src="${item.image}" alt="${item.name}" />
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex justify-between gap-3">
+                                <h3 class="font-black leading-tight">${item.name}</h3>
+                                <p class="shrink-0 font-black text-[#00754a]">${money(item.price)}</p>
+                            </div>
+                            <p class="mt-1 text-sm font-bold text-[#061713]/55">${item.option}</p>
+                            <p class="mt-1 text-sm font-black text-[#061713]/70">x${item.qty}</p>
+                        </div>
+                    </article>
+                `).join("");
+
+                if (countPill) countPill.textContent = `${checkoutTotals.count || 0} món`;
+            };
+
+            const updateTotals = () => {
+                const discount = subtotal * discountRate;
+                const total = subtotal + shipping - discount;
+
+                document.getElementById("subtotal").textContent = money(subtotal);
+                document.getElementById("shipping-fee").textContent = money(shipping);
+                document.getElementById("discount-amount").textContent = `-${money(discount)}`;
+                document.getElementById("grand-total").textContent = money(total);
+            };
+
+            const setOrderLoading = (loading) => {
+                isSubmitting = loading;
+                placeOrderButton.disabled = loading;
+
+                if (!orderLabel) return;
+
+                orderLabel.innerHTML = loading
+                    ? '<span class="flex items-center gap-2">ĐANG XỬ LÝ <span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></span>'
+                    : "ĐẶT HÀNG NGAY";
+            };
+
+            const openSuccessModal = () => {
+                const random = Math.floor(1000 + Math.random() * 9000);
+                orderCode.textContent = `#CF2026-${random}`;
+                successModal.classList.remove("hidden");
+                successModal.classList.add("flex");
+                requestAnimationFrame(() => successModal.classList.add("show"));
+                document.body.style.overflow = "hidden";
+            };
+
+            const closeSuccessModal = () => {
+                successModal.classList.remove("show");
+                setTimeout(() => {
+                    successModal.classList.add("hidden");
+                    successModal.classList.remove("flex");
+                    document.body.style.overflow = "";
+                }, 220);
+            };
+
+            form?.addEventListener("submit", (event) => {
+                event.preventDefault();
+                placeOrderButton?.click();
+            });
+
+            form?.addEventListener("input", (event) => {
+                const field = event.target?.dataset?.field;
+                if (field && fieldRules[field]) validateField(field, true);
+            });
+
+            form?.addEventListener("blur", (event) => {
+                const field = event.target?.dataset?.field;
+                if (field && fieldRules[field]) validateField(field, true);
+            }, true);
+
+            paymentCards.forEach((card) => {
+                card.addEventListener("click", () => {
+                    const input = card.querySelector("input");
+                    input.checked = true;
+                    paymentCards.forEach((item) => item.classList.remove("active"));
+                    card.classList.add("active");
+                    updatePaymentExtras();
+                });
+            });
+
+            walletCards.forEach((card) => {
+                card.addEventListener("click", () => {
+                    const input = card.querySelector("input");
+                    input.checked = true;
+                    walletCards.forEach((item) => item.classList.remove("active"));
+                    card.classList.add("active");
+                });
+            });
+
+            deliveryCards.forEach((card) => {
+                card.addEventListener("click", () => {
+                    const input = card.querySelector("input");
+                    input.checked = true;
+                    deliveryCards.forEach((item) => item.classList.remove("active"));
+                    card.classList.add("active");
+                    updateDeliveryFields();
+                });
+            });
+
+            applyCouponButton?.addEventListener("click", () => {
+                const code = couponInput.value.trim().toUpperCase();
+
+                if (code === "COFFEE10") {
+                    discountRate = .1;
+                    couponNote.textContent = "Đã áp dụng giảm 10%.";
+                    couponNote.className = "mt-2 text-xs font-black text-[#00754a]";
+                    updateTotals();
+                    showToast("Đã áp dụng mã COFFEE10.");
+                    return;
+                }
+
+                discountRate = 0;
+                couponNote.textContent = "Mã mẫu: COFFEE10";
+                couponNote.className = "mt-2 text-xs font-bold text-[#061713]/45";
+                updateTotals();
+                showToast("Mã giảm giá không hợp lệ");
+            });
+
+            couponInput?.addEventListener("input", () => {
+                if (discountRate && couponInput.value.trim().toUpperCase() !== "COFFEE10") {
+                    discountRate = 0;
+                    couponNote.textContent = "Mã mẫu: COFFEE10";
+                    couponNote.className = "mt-2 text-xs font-bold text-[#061713]/45";
+                    updateTotals();
+                }
+            });
+
+            placeOrderButton?.addEventListener("click", () => {
+                if (isSubmitting) return;
+
+                const firstInvalid = validateAll();
+                if (firstInvalid) {
+                    firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+                    setTimeout(() => firstInvalid.focus({ preventScroll: true }), 450);
+                    showToast("Vui lòng kiểm tra lại thông tin.");
+                    return;
+                }
+
+                syncPostFields();
+                setOrderLoading(true);
+                setTimeout(() => {
+                    form?.submit();
+                }, 320);
+            });
+
+            successModal?.addEventListener("click", (event) => {
+                if (event.target === successModal) closeSuccessModal();
+            });
+
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && successModal && !successModal.classList.contains("hidden")) {
+                    closeSuccessModal();
+                }
+            });
+
+            document.getElementById("track-order")?.addEventListener("click", () => {
+                showToast("Tính năng theo dõi đơn hàng sẽ sớm được cập nhật.");
+            });
+
+            const deliveryDate = document.getElementById("delivery-date");
+            if (deliveryDate) {
+                const now = new Date();
+                const offset = now.getTimezoneOffset();
+                const localDate = new Date(now.getTime() - offset * 60000).toISOString().slice(0, 10);
+                deliveryDate.min = localDate;
+            }
+
+            const revealItems = document.querySelectorAll(".checkout-reveal");
+            if ("IntersectionObserver" in window) {
+                const revealObserver = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add("visible");
+                            revealObserver.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: .14 });
+
+                revealItems.forEach((item) => revealObserver.observe(item));
+            } else {
+                revealItems.forEach((item) => item.classList.add("visible"));
+            }
+
+            document.getElementById("customer-name").value = document.getElementById("post-name").value;
+            document.getElementById("customer-phone").value = document.getElementById("post-phone").value;
+            document.getElementById("customer-email").value = document.getElementById("post-email").value;
+
+            renderSummaryItems();
+            updatePaymentExtras();
+            updateDeliveryFields();
+            updateTotals();
+        })();
+    </script>
+}

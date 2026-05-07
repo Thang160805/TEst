@@ -1,0 +1,445 @@
+@{
+    var pageTitle = ViewData["Title"] as string ?? "Người dùng";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    var rawUser = Context.Request.Cookies["ImWebBuildNguoiDung"];
+    var rawRootId = Context.Request.Cookies["ImWebBuildKhachHangId"];
+    var rawRootName = Context.Request.Cookies["ImWebBuildKhachHangName"];
+    var isSignedIn = !string.IsNullOrWhiteSpace(rawUser) || !string.IsNullOrWhiteSpace(rawRootId);
+    var userName = "Khách hàng";
+    var userEmail = "";
+
+    if (!string.IsNullOrWhiteSpace(rawUser))
+    {
+        try
+        {
+            var decoded = System.Uri.UnescapeDataString(rawUser ?? "");
+            var parts = decoded.Split('|', 2);
+            userName = parts.Length > 0 && !string.IsNullOrWhiteSpace(parts[0]) ? parts[0] : "Khách hàng";
+            userEmail = parts.Length > 1 ? parts[1] : "";
+        }
+        catch
+        {
+            userName = "Khách hàng";
+        }
+    }
+
+    else if (!string.IsNullOrWhiteSpace(rawRootName))
+    {
+        try
+        {
+            userName = System.Uri.UnescapeDataString(rawRootName);
+        }
+        catch
+        {
+            userName = "KhÃ¡ch hÃ ng";
+        }
+    }
+
+    string Active(string controller) => string.Equals(currentController, controller, System.StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var homeActive = Active("Home");
+    var cartActive = Active("GioHang");
+    var checkoutActive = Active("ThanhToan");
+    var orderActive = Active("DonHang");
+    var accountActive = Active("TaiKhoan");
+    var accountController = isSignedIn ? "TaiKhoan" : "Login";
+    var toast = TempData["NguoiDungToast"] as string;
+    object? cartCountValue = ViewBag.SoLuongGioHang;
+    var cartCount = cartCountValue is int count ? count : 0;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - I'M WEB BUILD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --nd-bg: #001f1a;
+            --nd-deep: #000d0a;
+            --nd-green: #006241;
+            --nd-hover: #00754a;
+            --nd-bright: #00a862;
+            --nd-card: #ffffff;
+            --nd-ink: #061713;
+            --nd-muted: #6b7f77;
+        }
+
+        * { box-sizing: border-box; }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--nd-deep);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fff;
+            font-family: "Be Vietnam Pro", Arial, sans-serif;
+            background:
+                radial-gradient(circle at 18% 10%, rgba(0, 168, 98, .25), transparent 26%),
+                radial-gradient(circle at 86% 28%, rgba(255, 255, 255, .1), transparent 24%),
+                linear-gradient(135deg, var(--nd-bg), var(--nd-deep) 68%);
+        }
+
+        body::before {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .024) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+            background-size: 7rem 7rem;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .55), transparent 78%);
+            content: "";
+        }
+
+        .nd-layer {
+            position: relative;
+            z-index: 1;
+        }
+
+        .nd-shell {
+            width: min(1180px, calc(100% - 2rem));
+            margin-inline: auto;
+        }
+
+        .nd-header {
+            position: fixed;
+            inset: 0 0 auto;
+            z-index: 60;
+            background: linear-gradient(180deg, rgba(0, 18, 14, .92), rgba(0, 18, 14, .54), transparent);
+            backdrop-filter: blur(14px);
+            transition: background .24s ease, border-color .24s ease, box-shadow .24s ease;
+        }
+
+        .nd-header.scrolled {
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+            background: rgba(0, 18, 14, .88);
+            box-shadow: 0 16px 45px rgba(0, 0, 0, .24);
+        }
+
+        .nd-brand {
+            color: #fff;
+            font-weight: 900;
+            line-height: .9;
+            letter-spacing: -.02em;
+            text-transform: uppercase;
+            text-shadow: 0 12px 34px rgba(0, 0, 0, .4);
+        }
+
+        .nd-menu-pill {
+            border: 1px solid rgba(255, 255, 255, .22);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 20px 55px rgba(0, 0, 0, .24);
+        }
+
+        .nd-nav-link {
+            display: inline-flex;
+            min-height: 2.45rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: .62rem 1rem;
+            color: #071b16;
+            font-size: .82rem;
+            font-weight: 900;
+            transition: color .22s ease, background .22s ease, transform .22s ease;
+            white-space: nowrap;
+        }
+
+        .nd-nav-link:hover {
+            color: var(--nd-green);
+            transform: translateY(-1px);
+        }
+
+        .nd-nav-link.active {
+            color: #fff;
+            background: linear-gradient(135deg, var(--nd-hover), var(--nd-green));
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 12px 24px rgba(0, 117, 74, .28);
+        }
+
+        .nd-icon-btn {
+            position: relative;
+            display: inline-flex;
+            width: 2.65rem;
+            height: 2.65rem;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, .16);
+            border-radius: 999px;
+            color: #fff;
+            background: rgba(255, 255, 255, .05);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .18);
+            transition: transform .24s ease, background .24s ease, border-color .24s ease;
+        }
+
+        .nd-icon-btn:hover,
+        .nd-icon-btn.active {
+            border-color: rgba(255, 255, 255, .9);
+            color: var(--nd-green);
+            background: #fff;
+            transform: translateY(-2px);
+        }
+
+        .nd-cart-badge {
+            position: absolute;
+            top: -.3rem;
+            right: -.25rem;
+            display: inline-flex;
+            min-width: 1.15rem;
+            height: 1.15rem;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #00120e;
+            border-radius: 999px;
+            color: #fff;
+            background: var(--nd-bright);
+            font-size: .62rem;
+            font-weight: 900;
+        }
+
+        .nd-mobile-menu {
+            display: none;
+            border: 1px solid rgba(255, 255, 255, .18);
+            border-radius: 1.4rem;
+            background: rgba(255, 255, 255, .97);
+            box-shadow: 0 24px 70px rgba(0, 0, 0, .35);
+        }
+
+        body.nd-menu-open .nd-mobile-menu {
+            display: grid;
+        }
+
+        .nd-card {
+            border: 1px solid rgba(255, 255, 255, .9);
+            border-radius: 2rem;
+            color: var(--nd-ink);
+            background:
+                radial-gradient(circle at 18% 8%, rgba(0, 117, 74, .08), transparent 30%),
+                linear-gradient(180deg, #fff 0%, #f8f7f4 100%);
+            box-shadow: 0 30px 86px rgba(0, 0, 0, .28);
+        }
+
+        .nd-green-btn,
+        .nd-white-btn,
+        .nd-soft-btn {
+            display: inline-flex;
+            min-height: 3.1rem;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            border-radius: 999px;
+            padding: .8rem 1.35rem;
+            font-size: .78rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .24s ease, background .24s ease, box-shadow .24s ease, opacity .24s ease;
+        }
+
+        .nd-green-btn {
+            color: #fff;
+            background: var(--nd-green);
+            box-shadow: 0 18px 38px rgba(0, 98, 65, .26);
+        }
+
+        .nd-green-btn:hover {
+            background: var(--nd-hover);
+            transform: translateY(-2px);
+        }
+
+        .nd-white-btn {
+            color: var(--nd-ink);
+            background: #fff;
+            box-shadow: 0 18px 38px rgba(0, 0, 0, .2);
+        }
+
+        .nd-white-btn:hover,
+        .nd-soft-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .nd-soft-btn {
+            color: var(--nd-ink);
+            background: #eef5f1;
+        }
+
+        .nd-input,
+        .nd-textarea,
+        .nd-select {
+            width: 100%;
+            border: 1px solid rgba(0, 31, 24, .12);
+            border-radius: 1.1rem;
+            color: var(--nd-ink);
+            background: #fff;
+            font-weight: 700;
+            outline: none;
+            transition: border-color .22s ease, box-shadow .22s ease, background .22s ease;
+        }
+
+        .nd-input,
+        .nd-select {
+            min-height: 3.15rem;
+            padding: 0 1rem;
+        }
+
+        .nd-textarea {
+            min-height: 7.6rem;
+            padding: .95rem 1rem;
+            resize: vertical;
+        }
+
+        .nd-input:focus,
+        .nd-textarea:focus,
+        .nd-select:focus {
+            border-color: rgba(0, 117, 74, .56);
+            box-shadow: 0 0 0 4px rgba(0, 117, 74, .12);
+        }
+
+        .input-error {
+            border-color: #dc2626 !important;
+            background: #fff7f7 !important;
+        }
+
+        .nd-toast {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 100;
+            max-width: min(24rem, calc(100vw - 2rem));
+            transform: translateY(.8rem);
+            border-radius: 999px;
+            padding: .85rem 1.1rem;
+            color: #fff;
+            background: var(--nd-green);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, .24);
+            font-size: .88rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .nd-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .fade-in {
+            transform: translateY(18px);
+            opacity: 0;
+            transition: transform .6s ease, opacity .6s ease;
+        }
+
+        .fade-in.visible {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @@media (max-width: 1023px) {
+            .nd-desktop-nav { display: none; }
+        }
+
+        @@media (min-width: 1024px) {
+            .nd-mobile-toggle { display: none; }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body data-auth="@isSignedIn.ToString().ToLowerInvariant()">
+    <div class="nd-layer min-h-screen">
+        <header id="nd-header" class="nd-header">
+            <div class="nd-shell flex min-h-[5.2rem] items-center justify-between gap-4 py-3">
+                <a class="nd-brand text-[1.45rem] sm:text-[1.65rem]" asp-area="NguoiDung" asp-controller="Home" asp-action="Index">
+                    MỌT-CHILL
+                </a>
+
+                <nav class="nd-desktop-nav nd-menu-pill flex items-center gap-1 p-1" aria-label="Điều hướng người dùng">
+                    <a class="nd-nav-link @homeActive" asp-area="NguoiDung" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    <a class="nd-nav-link" href="/NguoiDung/Home#menu">Thực đơn</a>
+                    <a class="nd-nav-link" href="/NguoiDung/Home#offers">Ưu đãi</a>
+                    <a class="nd-nav-link @cartActive" asp-area="NguoiDung" asp-controller="GioHang" asp-action="Index">Giỏ hàng</a>
+                    <a class="nd-nav-link @orderActive" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Index">Đơn hàng</a>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <a class="nd-icon-btn @accountActive" asp-area="NguoiDung" asp-controller="@accountController" asp-action="Index" aria-label="Tài khoản">
+                        <i class="fa-regular fa-user" aria-hidden="true"></i>
+                    </a>
+                    <a class="nd-icon-btn @cartActive" asp-area="NguoiDung" asp-controller="GioHang" asp-action="Index" aria-label="Giỏ hàng">
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        <span id="nd-cart-badge" class="nd-cart-badge">@cartCount</span>
+                    </a>
+                    <button id="nd-menu-toggle" class="nd-icon-btn nd-mobile-toggle" type="button" aria-label="Mở menu">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="nd-shell pb-3 lg:hidden">
+                <nav class="nd-mobile-menu gap-2 p-3" aria-label="Điều hướng mobile">
+                    <a class="nd-nav-link @homeActive" asp-area="NguoiDung" asp-controller="Home" asp-action="Index">Trang chủ</a>
+                    <a class="nd-nav-link" href="/NguoiDung/Home#menu">Thực đơn</a>
+                    <a class="nd-nav-link" href="/NguoiDung/Home#offers">Ưu đãi</a>
+                    <a class="nd-nav-link @cartActive" asp-area="NguoiDung" asp-controller="GioHang" asp-action="Index">Giỏ hàng</a>
+                    <a class="nd-nav-link @checkoutActive" asp-area="NguoiDung" asp-controller="ThanhToan" asp-action="Index">Thanh toán</a>
+                    <a class="nd-nav-link @orderActive" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Index">Đơn hàng</a>
+                </nav>
+            </div>
+        </header>
+
+        <main class="pt-[5.6rem]">
+            @RenderBody()
+        </main>
+    </div>
+
+    <div id="nd-toast" class="nd-toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (() => {
+            window.ndUser = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { isSignedIn, name = userName, email = userEmail }));
+
+            window.ndToast = (message) => {
+                const toast = document.getElementById("nd-toast");
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.add("show");
+                clearTimeout(window.__ndToastTimer);
+                window.__ndToastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+            };
+
+            const header = document.getElementById("nd-header");
+            const syncHeader = () => header?.classList.toggle("scrolled", scrollY > 8);
+            syncHeader();
+            addEventListener("scroll", syncHeader, { passive: true });
+
+            document.getElementById("nd-menu-toggle")?.addEventListener("click", () => {
+                document.body.classList.toggle("nd-menu-open");
+            });
+
+            document.querySelectorAll(".nd-mobile-menu a").forEach((link) => {
+                link.addEventListener("click", () => document.body.classList.remove("nd-menu-open"));
+            });
+
+            const reveal = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) entry.target.classList.add("visible");
+                });
+            }, { threshold: .12 });
+            document.querySelectorAll(".fade-in").forEach((section) => reveal.observe(section));
+
+            const serverToast = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(toast ?? ""));
+            if (serverToast) requestAnimationFrame(() => window.ndToast(serverToast));
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,117 @@
+@{
+    var chiTietGioHang = ViewBag.ChiTietGioHang as IEnumerable<DACN.Models.ChiTietGioHang> ?? Enumerable.Empty<DACN.Models.ChiTietGioHang>();
+    var canLoginToCheckout = ViewBag.CanLoginToCheckout is bool flag && flag;
+    decimal tamTinh = ViewBag.TamTinh is decimal subtotal ? subtotal : 0m;
+    var fallbackImage = "https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee-PNG-Free-Download.png";
+    ViewData["Title"] = "Giỏ hàng";
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    decimal ThanhTien(DACN.Models.ChiTietGioHang item)
+    {
+        var topping = item.ChiTietGioHangToppings.Sum(t => t.DonGia * t.SoLuong);
+        return (item.DonGia + topping) * item.SoLuong;
+    }
+}
+
+<section class="min-h-screen bg-[#001f1a] px-4 pb-20 pt-28 text-white">
+    <div class="mx-auto max-w-6xl">
+        <div class="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="text-xs font-black uppercase tracking-[.3em] text-white/60">Giỏ hàng / SQL Server</p>
+                <h1 class="mt-4 text-5xl font-black uppercase leading-none sm:text-7xl">Giỏ hàng</h1>
+                <p class="mt-5 max-w-2xl text-sm font-semibold leading-7 text-white/70">
+                    Các món dưới đây được lấy từ bảng GioHang, ChiTietGioHang và ChiTietGioHang_Topping.
+                </p>
+            </div>
+            <a class="rounded-full bg-white px-6 py-3 text-sm font-black uppercase text-[#061713]" asp-controller="Menu" asp-action="Index">Tiếp tục mua</a>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-[1fr_24rem]">
+            <section class="rounded-3xl bg-white p-5 text-[#061713] shadow-2xl sm:p-6">
+                <div class="mb-6 flex items-center justify-between gap-4">
+                    <h2 class="text-2xl font-black uppercase">Món đã chọn</h2>
+                    <span class="rounded-full bg-[#e7f5ef] px-4 py-2 text-sm font-black text-[#00754a]">@chiTietGioHang.Sum(item => item.SoLuong) món</span>
+                </div>
+
+                @if (!chiTietGioHang.Any())
+                {
+                    <div class="rounded-2xl bg-[#f5f3ee] p-8 text-center">
+                        <h3 class="text-2xl font-black uppercase">Giỏ hàng đang trống</h3>
+                        <p class="mt-3 text-sm font-semibold text-[#63746d]">Hãy thêm sản phẩm từ trang thực đơn.</p>
+                        <a class="mt-5 inline-flex rounded-full bg-[#00754a] px-6 py-3 text-sm font-black uppercase text-white" asp-controller="Menu" asp-action="Index">Xem thực đơn</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="grid gap-4">
+                        @foreach (var item in chiTietGioHang)
+                        {
+                            var toppingText = item.ChiTietGioHangToppings.Any()
+                                ? string.Join(", ", item.ChiTietGioHangToppings.Select(t => $"{t.Topping?.TenTopping} x{t.SoLuong}"))
+                                : "Không topping";
+                            <article class="grid gap-4 rounded-2xl border border-black/10 p-4 sm:grid-cols-[7rem_1fr_auto] sm:items-center">
+                                <img class="h-28 w-28 rounded-2xl bg-[#f5f3ee] object-contain p-2" src="@(string.IsNullOrWhiteSpace(item.SanPham?.HinhAnh) ? fallbackImage : item.SanPham!.HinhAnh)" alt="@item.SanPham?.TenSanPham" />
+                                <div>
+                                    <h3 class="text-xl font-black uppercase">@item.SanPham?.TenSanPham</h3>
+                                    <p class="mt-1 text-sm font-black text-[#00754a]">@item.KichCo?.TenKichCo - @Money(item.DonGia)</p>
+                                    <p class="mt-2 text-sm font-semibold leading-6 text-[#63746d]">@item.MucDuong% đường, @item.MucDa% đá. @toppingText</p>
+                                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                                    {
+                                        <p class="mt-1 text-sm font-semibold text-[#63746d]">Ghi chú: @item.GhiChu</p>
+                                    }
+                                </div>
+                                <div class="grid gap-3 sm:justify-items-end">
+                                    <form class="flex items-center gap-2" asp-controller="GioHang" asp-action="CapNhat" method="post">
+                                        <input type="hidden" name="maChiTietGioHang" value="@item.MaChiTietGioHang" />
+                                        <input class="w-20 rounded-xl border border-black/10 px-3 py-2 text-center font-black" type="number" name="soLuong" min="1" max="99" value="@item.SoLuong" />
+                                        <button class="rounded-full bg-[#e7f5ef] px-4 py-2 text-xs font-black uppercase text-[#00754a]" type="submit">Lưu</button>
+                                    </form>
+                                    <p class="text-2xl font-black">@Money(ThanhTien(item))</p>
+                                    <form asp-controller="GioHang" asp-action="Xoa" method="post">
+                                        <input type="hidden" name="maChiTietGioHang" value="@item.MaChiTietGioHang" />
+                                        <button class="rounded-full bg-red-50 px-4 py-2 text-xs font-black uppercase text-red-700" type="submit">Xóa</button>
+                                    </form>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+            <aside class="h-max rounded-3xl bg-white p-6 text-[#061713] shadow-2xl lg:sticky lg:top-28">
+                <h2 class="text-2xl font-black uppercase">Tóm tắt</h2>
+                <div class="mt-6 grid gap-3 text-sm font-bold text-[#63746d]">
+                    <div class="flex justify-between gap-4">
+                        <span>Tạm tính</span>
+                        <span>@Money(tamTinh)</span>
+                    </div>
+                    <div class="flex justify-between gap-4">
+                        <span>Phí giao hàng dự kiến</span>
+                        <span>@Money(tamTinh > 0 && tamTinh < 250000 ? 15000 : 0)</span>
+                    </div>
+                </div>
+                <div class="my-6 h-px bg-black/10"></div>
+                <div class="flex items-end justify-between gap-4">
+                    <span class="font-black uppercase">Tổng dự kiến</span>
+                    <span class="text-3xl font-black text-[#00754a]">@Money(tamTinh + (tamTinh > 0 && tamTinh < 250000 ? 15000 : 0))</span>
+                </div>
+
+                @if (canLoginToCheckout)
+                {
+                    <a class="mt-6 flex w-full justify-center rounded-full bg-[#00754a] px-6 py-4 text-sm font-black uppercase text-white" asp-controller="Login" asp-action="Index" asp-route-returnUrl="/ThanhToan">Đăng nhập để thanh toán</a>
+                }
+                else
+                {
+                    <a class="mt-6 flex w-full justify-center rounded-full bg-[#00754a] px-6 py-4 text-sm font-black uppercase text-white @(chiTietGioHang.Any() ? "" : "pointer-events-none opacity-50")" asp-controller="ThanhToan" asp-action="Index">Thanh toán</a>
+                }
+
+                @if (chiTietGioHang.Any())
+                {
+                    <form class="mt-3" asp-controller="GioHang" asp-action="XoaTatCa" method="post">
+                        <button class="w-full rounded-full bg-[#f1f1ef] px-6 py-3 text-sm font-black uppercase text-[#061713]" type="submit">Xóa tất cả</button>
+                    </form>
+                }
+            </aside>
+        </div>
+    </div>
+</section>

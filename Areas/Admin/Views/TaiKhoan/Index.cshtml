@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Tài khoản";
+    var taiKhoans = ViewBag.TaiKhoans as IEnumerable<TaiKhoan> ?? Enumerable.Empty<TaiKhoan>();
+    var vaiTros = ViewBag.VaiTros as IEnumerable<VaiTro> ?? Enumerable.Empty<VaiTro>();
+    var selectedRole = ViewBag.VaiTro as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Người dùng</p>
+        <h2 class="ad-page-title">Tài khoản</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto_auto]" asp-area="Admin" asp-controller="TaiKhoan" asp-action="Index" method="get">
+        <input class="ad-input min-w-[16rem]" name="keyword" value="@keyword" placeholder="Tìm họ tên, email..." />
+        <select class="ad-select" name="vaiTro">
+            <option value="">Tất cả vai trò</option>
+            @foreach (var role in vaiTros)
+            {
+                if (selectedRole == role.TenVaiTro)
+                {
+                    <option value="@role.TenVaiTro" selected>@role.TenVaiTro</option>
+                }
+                else
+                {
+                    <option value="@role.TenVaiTro">@role.TenVaiTro</option>
+                }
+            }
+        </select>
+        <button class="ad-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="ad-card mb-6 p-4 sm:p-5">
+    <div class="mb-4">
+        <p class="mb-2 text-xs font-black uppercase tracking-[.16em] text-[#60746c]">Admin cấp tài khoản</p>
+        <h3 class="text-xl font-black uppercase text-[#10231d]">Cấp tài khoản nhân viên</h3>
+        <p class="mt-2 text-sm font-bold text-[#60746c]">Tài khoản nhân viên và shipper chỉ được tạo từ khu Admin. Mật khẩu lưu trực tiếp vào cột MatKhauMaHoa.</p>
+    </div>
+    <form class="grid gap-3 lg:grid-cols-[1.2fr_1.2fr_1fr_1fr_1fr_auto]" asp-area="Admin" asp-controller="TaiKhoan" asp-action="CapTaiKhoanNhanVien" method="post">
+        <input class="ad-input" name="hoTen" placeholder="Họ tên nhân viên" required />
+        <input class="ad-input" name="email" type="email" placeholder="Email đăng nhập" required />
+        <input class="ad-input" name="soDienThoai" placeholder="Số điện thoại" required />
+        <input class="ad-input" name="matKhau" type="password" placeholder="Mật khẩu" minlength="6" required />
+        <select class="ad-select" name="vaiTro">
+            <option value="NHAN_VIEN">NHAN_VIEN</option>
+            <option value="SHIPPER">SHIPPER</option>
+        </select>
+        <button class="ad-primary-btn" type="submit">Cấp</button>
+    </form>
+</section>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Tài khoản</th>
+                    <th>Vai trò</th>
+                    <th>Điện thoại</th>
+                    <th>Ngày tạo</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in taiKhoans)
+                {
+                    <tr>
+                        <td>
+                            <p class="font-black">@item.HoTen</p>
+                            <p class="text-xs font-bold text-[#60746c]">@item.Email</p>
+                        </td>
+                        <td><span class="ad-badge badge-blue">@item.VaiTro?.TenVaiTro</span></td>
+                        <td>@(item.SoDienThoai ?? "--")</td>
+                        <td>@item.NgayTao.ToString("dd/MM/yyyy")</td>
+                        <td><span class="ad-badge @(item.DangHoatDong ? "badge-green" : "badge-danger")">@(item.DangHoatDong ? "Hoạt động" : "Khóa")</span></td>
+                        <td>
+                            <form class="flex items-center gap-2" asp-area="Admin" asp-controller="TaiKhoan" asp-action="CapNhatTrangThai" method="post">
+                                <input type="hidden" name="maTaiKhoan" value="@item.MaTaiKhoan" />
+                                <input type="hidden" name="dangHoatDong" value="false" />
+                                <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                    <input type="checkbox" name="dangHoatDong" value="true" checked="@item.DangHoatDong" class="h-4 w-4 accent-[#006241]" />
+                                    Cho phép
+                                </label>
+                                <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!taiKhoans.Any())
+                {
+                    <tr><td colspan="6" class="text-center font-bold text-[#60746c]">Không có tài khoản phù hợp.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

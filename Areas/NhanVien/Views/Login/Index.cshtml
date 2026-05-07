@@ -1,0 +1,44 @@
+@{
+    Layout = "_AuthLayoutNV";
+    ViewData["Title"] = "Đăng nhập nhân viên";
+    var returnUrl = ViewBag.ReturnUrl as string ?? "";
+}
+
+<main class="flex min-h-screen items-center justify-center px-4 py-10">
+    <section class="auth-card w-full max-w-[28rem] p-6 sm:p-8">
+        <div class="mb-8 text-center">
+            <div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-[#006241] text-xl font-black text-white">
+                NV
+            </div>
+            <h1 class="text-3xl font-black uppercase text-[#10231d]">Đăng nhập nhân viên</h1>
+            <p class="mt-2 text-sm font-semibold leading-6 text-[#60746c]">
+                Sử dụng tài khoản trong bảng TaiKhoan do Admin cấp, có vai trò NHAN_VIEN hoặc SHIPPER.
+            </p>
+        </div>
+
+        <form class="grid gap-5" asp-area="NhanVien" asp-controller="Login" asp-action="Index" method="post">
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Email nhân viên
+                <input class="auth-input" name="email" type="email" placeholder="nhanvien@coffee.vn" autocomplete="email" required />
+            </label>
+
+            <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#60746c]">
+                Mật khẩu
+                <input class="auth-input" name="matKhau" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required />
+            </label>
+
+            <label class="inline-flex items-center gap-2 text-sm font-bold text-[#60746c]">
+                <input name="remember" value="true" type="checkbox" class="h-4 w-4 accent-[#006241]" />
+                Ghi nhớ đăng nhập
+            </label>
+
+            <button class="auth-btn w-full" type="submit">Đăng nhập</button>
+        </form>
+
+        <div class="mt-6 rounded-2xl bg-[#f4f7f5] p-4 text-sm font-semibold leading-6 text-[#60746c]">
+            <p class="font-black text-[#10231d]">Ghi chú dữ liệu</p>
+            <p>Tài khoản nhân viên được cấp trong khu Admin. Mật khẩu được so sánh trực tiếp với cột MatKhauMaHoa.</p>
+        </div>
+    </section>
+</main>

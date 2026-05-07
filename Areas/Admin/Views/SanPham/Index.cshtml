@@ -1,0 +1,103 @@
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var sanPhams = ViewBag.SanPhams as IEnumerable<SanPham> ?? Enumerable.Empty<SanPham>();
+    var danhMucs = ViewBag.DanhMucs as IEnumerable<DanhMuc> ?? Enumerable.Empty<DanhMuc>();
+    var keyword = ViewBag.Keyword as string ?? "";
+    object? danhMucView = ViewBag.DanhMuc;
+    int? selectedCategory = danhMucView is int value ? value : null;
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Danh mục bán hàng</p>
+        <h2 class="ad-page-title">Sản phẩm</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto_auto]" asp-area="Admin" asp-controller="SanPham" asp-action="Index" method="get">
+        <input class="ad-input min-w-[16rem]" name="keyword" value="@keyword" placeholder="Tìm sản phẩm..." />
+        <select class="ad-select" name="danhMuc">
+            <option value="">Tất cả danh mục</option>
+            @foreach (var danhMuc in danhMucs)
+            {
+                if (selectedCategory == danhMuc.MaDanhMuc)
+                {
+                    <option value="@danhMuc.MaDanhMuc" selected>@danhMuc.TenDanhMuc</option>
+                }
+                else
+                {
+                    <option value="@danhMuc.MaDanhMuc">@danhMuc.TenDanhMuc</option>
+                }
+            }
+        </select>
+        <button class="ad-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Size</th>
+                    <th>Giá / trạng thái</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in sanPhams)
+                {
+                    <tr>
+                        <td>
+                            <p class="font-black uppercase">@item.TenSanPham</p>
+                            <p class="text-xs font-bold text-[#60746c]">@item.DuongDan</p>
+                            @if (!string.IsNullOrWhiteSpace(item.ThuongHieu))
+                            {
+                                <span class="ad-badge badge-muted mt-2">@item.ThuongHieu</span>
+                            }
+                        </td>
+                        <td>@item.DanhMuc?.TenDanhMuc</td>
+                        <td>
+                            <div class="grid gap-1 text-sm font-bold">
+                                @foreach (var size in item.SanPhamKichCos.Where(size => size.KichCo != null).OrderBy(size => size.KichCo!.GiaThem))
+                                {
+                                    <span>@size.KichCo!.TenKichCo (+@Money(size.KichCo.GiaThem))</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <p class="font-black">@Money(item.GiaGoc)</p>
+                            <span class="ad-badge @(item.ConBan ? "badge-green" : "badge-muted")">@(item.ConBan ? "Đang bán" : "Tạm ẩn")</span>
+                            @if (item.LaSanPhamNoiBat)
+                            {
+                                <span class="ad-badge badge-blue ml-1">Nổi bật</span>
+                            }
+                        </td>
+                        <td>
+                            <form class="grid min-w-48 gap-2" asp-area="Admin" asp-controller="SanPham" asp-action="CapNhat" method="post">
+                                <input type="hidden" name="maSanPham" value="@item.MaSanPham" />
+                                <input class="ad-input !min-h-9" name="giaGoc" type="number" min="0" step="1000" value="@item.GiaGoc.ToString("0")" />
+                                <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                    <input type="checkbox" name="conBan" value="true" checked="@item.ConBan" class="h-4 w-4 accent-[#006241]" />
+                                    Đang bán
+                                </label>
+                                <input type="hidden" name="conBan" value="false" />
+                                <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                    <input type="checkbox" name="laSanPhamNoiBat" value="true" checked="@item.LaSanPhamNoiBat" class="h-4 w-4 accent-[#006241]" />
+                                    Nổi bật
+                                </label>
+                                <input type="hidden" name="laSanPhamNoiBat" value="false" />
+                                <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!sanPhams.Any())
+                {
+                    <tr><td colspan="5" class="text-center font-bold text-[#60746c]">Không có sản phẩm.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

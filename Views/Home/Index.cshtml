@@ -1,0 +1,290 @@
+@{
+    var danhMucs = ViewBag.DanhMucs as IEnumerable<DACN.Models.DanhMuc> ?? Enumerable.Empty<DACN.Models.DanhMuc>();
+    var sanPhams = ViewBag.SanPhamNoiBat as IEnumerable<DACN.Models.SanPham> ?? Enumerable.Empty<DACN.Models.SanPham>();
+    var maGiamGias = ViewBag.MaGiamGias as IEnumerable<DACN.Models.MaGiamGia> ?? Enumerable.Empty<DACN.Models.MaGiamGia>();
+    var hero = sanPhams.FirstOrDefault();
+    var fallbackImage = "https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee-PNG-Free-Download.png";
+    ViewData["Title"] = "Trang chủ";
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+}
+
+@section Styles {
+    <style>
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.35rem;
+        }
+
+        .product-card {
+            display: flex;
+            min-height: 100%;
+            overflow: hidden;
+            border: 1px solid rgba(0, 31, 24, .09);
+            border-radius: 1.45rem;
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 18px 42px rgba(0, 31, 24, .08);
+            transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(0, 117, 74, .22);
+            box-shadow: 0 26px 62px rgba(0, 31, 24, .14);
+        }
+
+        .product-media {
+            display: flex;
+            height: 15.5rem;
+            align-items: center;
+            justify-content: center;
+            margin: .75rem .75rem 0;
+            border-radius: 1.1rem;
+            background:
+                radial-gradient(circle at 50% 38%, rgba(255, 255, 255, .96), rgba(255, 255, 255, .34) 44%, transparent 65%),
+                linear-gradient(145deg, #f7f3ea, #eef5f1);
+        }
+
+        .product-media img {
+            width: 100%;
+            max-width: 13.5rem;
+            max-height: 14rem;
+            object-fit: contain;
+            filter: drop-shadow(0 18px 18px rgba(0, 0, 0, .16));
+            transition: transform .22s ease;
+        }
+
+        .product-card:hover .product-media img {
+            transform: scale(1.04);
+        }
+
+        .product-body {
+            display: flex;
+            flex: 1;
+            padding: 1.05rem 1.15rem 1.15rem;
+            flex-direction: column;
+        }
+
+        .product-meta {
+            display: flex;
+            min-height: 1.75rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+        }
+
+        .product-category {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .35rem .65rem;
+            color: #006241;
+            background: #e7f5ef;
+            font-size: .68rem;
+            font-weight: 900;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+        }
+
+        .product-brand {
+            max-width: 6.5rem;
+            overflow: hidden;
+            color: rgba(6, 23, 19, .48);
+            font-size: .68rem;
+            font-weight: 900;
+            text-overflow: ellipsis;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .product-name {
+            min-height: 3.15rem;
+            margin-top: .85rem;
+            color: #061713;
+            font-size: 1.08rem;
+            font-weight: 900;
+            line-height: 1.18;
+            text-transform: uppercase;
+        }
+
+        .product-desc {
+            display: -webkit-box;
+            min-height: 3rem;
+            margin-top: .65rem;
+            overflow: hidden;
+            color: #64746d;
+            font-size: .9rem;
+            font-weight: 650;
+            line-height: 1.65;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .product-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            margin-top: auto;
+            padding-top: 1.15rem;
+        }
+
+        .product-price {
+            color: #006241;
+            font-size: 1.35rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .product-link {
+            display: inline-flex;
+            min-height: 2.45rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            padding: .65rem 1rem;
+            color: #061713;
+            background: #f0f5f2;
+            font-size: .75rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: color .2s ease, background .2s ease, transform .2s ease;
+            white-space: nowrap;
+        }
+
+        .product-link:hover {
+            color: #fff;
+            background: #006241;
+            transform: translateY(-1px);
+        }
+    </style>
+}
+
+<section class="min-h-[86vh] bg-[#001f1a] px-4 pb-16 pt-28 text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1fr_.9fr]">
+        <div>
+            <p class="text-xs font-black uppercase tracking-[.28em] text-white/65">QLDU Coffee</p>
+            <h1 class="mt-5 max-w-xl text-5xl font-black uppercase leading-none sm:text-7xl">Hôm nay uống gì?</h1>
+            <p class="mt-6 max-w-2xl text-sm font-semibold leading-7 text-white/75">
+                Dữ liệu danh mục, sản phẩm và ưu đãi đang lấy trực tiếp từ SQL Server. Chọn món trong thực đơn để thêm vào giỏ hàng và thanh toán.
+            </p>
+            <div class="mt-8 flex flex-wrap gap-3">
+                <a class="rounded-full bg-white px-6 py-3 text-sm font-black uppercase text-[#061713]" asp-controller="Menu" asp-action="Index">Xem thực đơn</a>
+                <a class="rounded-full bg-[#00754a] px-6 py-3 text-sm font-black uppercase text-white" asp-controller="GioHang" asp-action="Index">Giỏ hàng</a>
+            </div>
+        </div>
+
+        <div class="rounded-[2rem] bg-white p-6 text-[#061713] shadow-2xl">
+            @if (hero != null)
+            {
+                var heroSize = hero.SanPhamKichCos
+                    .Where(item => item.ConBan && item.KichCo != null)
+                    .OrderBy(item => item.KichCo!.GiaThem)
+                    .FirstOrDefault();
+                <img class="mx-auto h-80 w-full object-contain" src="@(string.IsNullOrWhiteSpace(hero.HinhAnh) ? fallbackImage : hero.HinhAnh)" alt="@hero.TenSanPham" />
+                <p class="mt-4 text-xs font-black uppercase tracking-[.18em] text-[#00754a]">@hero.DanhMuc?.TenDanhMuc</p>
+                <h2 class="mt-2 text-3xl font-black uppercase">@hero.TenSanPham</h2>
+                <p class="mt-3 text-sm font-semibold leading-6 text-[#63746d]">@hero.MoTa</p>
+                <div class="mt-5 flex items-center justify-between gap-4">
+                    <span class="text-3xl font-black text-[#00754a]">@Money(hero.GiaGoc + (heroSize?.KichCo?.GiaThem ?? 0))</span>
+                    <form asp-controller="GioHang" asp-action="Them" method="post">
+                        <input type="hidden" name="maSanPham" value="@hero.MaSanPham" />
+                        <input type="hidden" name="maKichCo" value="@(heroSize?.MaKichCo)" />
+                        <button class="rounded-full bg-[#00754a] px-5 py-3 text-sm font-black uppercase text-white" type="submit">Thêm</button>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="py-20 text-center">
+                    <h2 class="text-2xl font-black uppercase">Chưa có sản phẩm</h2>
+                    <p class="mt-3 text-sm font-semibold text-[#63746d]">Hãy thêm dữ liệu vào bảng SanPham.</p>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="bg-[#f5f3ee] px-4 py-14">
+    <div class="mx-auto max-w-6xl">
+        <div class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Danh mục</p>
+                <h2 class="mt-2 text-4xl font-black uppercase text-[#061713]">Nhóm sản phẩm</h2>
+            </div>
+            <a class="text-sm font-black uppercase text-[#00754a]" asp-controller="Menu" asp-action="Index">Xem tất cả</a>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            @foreach (var danhMuc in danhMucs)
+            {
+                <a class="rounded-2xl bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl" asp-controller="Menu" asp-action="Index" asp-route-danhMuc="@danhMuc.MaDanhMuc">
+                    <p class="text-xl font-black uppercase text-[#061713]">@danhMuc.TenDanhMuc</p>
+                    <p class="mt-2 min-h-12 text-sm font-semibold leading-6 text-[#63746d]">@danhMuc.MoTa</p>
+                </a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="bg-white px-4 py-16">
+    <div class="mx-auto max-w-6xl">
+        <div class="mb-16">
+            <p class="text-xs font-black uppercase tracking-[.22em] text-[#00754a]">Sản phẩm</p>
+            <h2 class="mt-2 text-4xl font-black uppercase text-[#061713]">Đang bán</h2>
+        </div>
+        <div class="product-grid">
+            @foreach (var sanPham in sanPhams)
+            {
+                var size = sanPham.SanPhamKichCos
+                    .Where(item => item.ConBan && item.KichCo != null)
+                    .OrderBy(item => item.KichCo!.GiaThem)
+                    .FirstOrDefault();
+                <article class="product-card">
+                    <div class="product-media">
+                        <img src="@(string.IsNullOrWhiteSpace(sanPham.HinhAnh) ? fallbackImage : sanPham.HinhAnh)" alt="@sanPham.TenSanPham" />
+                    </div>
+                    <div class="product-body">
+                        <div class="product-meta">
+                            <span class="product-category">@sanPham.DanhMuc?.TenDanhMuc</span>
+                            @if (!string.IsNullOrWhiteSpace(sanPham.ThuongHieu))
+                            {
+                                <span class="product-brand">@sanPham.ThuongHieu</span>
+                            }
+                        </div>
+                        <h3 class="product-name">@sanPham.TenSanPham</h3>
+                        <p class="product-desc">@sanPham.MoTa</p>
+                        <div class="product-footer">
+                            <span class="product-price">@Money(sanPham.GiaGoc + (size?.KichCo?.GiaThem ?? 0))</span>
+                            <a class="product-link" asp-controller="Detail" asp-action="Index" asp-route-id="@sanPham.MaSanPham" asp-route-slug="@sanPham.DuongDan">Chi tiết</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="bg-[#001f1a] px-4 py-14 text-white">
+    <div class="mx-auto max-w-6xl">
+        <div class="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="text-xs font-black uppercase tracking-[.22em] text-white/60">Ưu đãi</p>
+                <h2 class="mt-2 text-4xl font-black uppercase">Mã giảm giá</h2>
+            </div>
+            <a class="rounded-full bg-white px-5 py-3 text-sm font-black uppercase text-[#061713]" asp-controller="UuDai" asp-action="Index">Xem ưu đãi</a>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            @foreach (var ma in maGiamGias)
+            {
+                <article class="rounded-2xl border border-white/10 bg-white/8 p-5">
+                    <p class="text-2xl font-black">@ma.MaCode</p>
+                    <p class="mt-2 text-sm font-bold text-white/75">@ma.TenMaGiamGia</p>
+                    <p class="mt-4 text-xs font-black uppercase tracking-[.12em] text-white/50">Hết hạn: @ma.NgayKetThuc.ToString("dd/MM/yyyy")</p>
+                </article>
+            }
+        </div>
+    </div>
+</section>

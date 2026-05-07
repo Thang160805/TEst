@@ -1,0 +1,139 @@
+@model DonHang
+
+@{
+    ViewData["Title"] = $"Đơn hàng #{Model.MaDonHangCode}";
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string StatusCode(DonHang order) => order.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    string StatusClass(string code) => code switch
+    {
+        "HOAN_THANH" => "status-done",
+        "DA_HUY" => "status-cancel",
+        "DANG_GIAO" => "status-ship",
+        _ => "status-new"
+    };
+    bool CanCancel(string code) => code != "DANG_GIAO" && code != "HOAN_THANH" && code != "DA_HUY";
+    decimal LineTotal(ChiTietDonHang item) => (item.DonGia + item.TongTienTopping) * item.SoLuong;
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+    var code = StatusCode(Model);
+}
+
+@section Styles {
+    <style>
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .45rem .75rem;
+            font-size: .72rem;
+            font-weight: 900;
+        }
+
+        .status-new { color: #8a5a00; background: #fff3cd; }
+        .status-ship { color: #006241; background: #e7f5ef; }
+        .status-done { color: #fff; background: #006241; }
+        .status-cancel { color: #991b1b; background: #fee2e2; }
+    </style>
+}
+
+<section class="py-14 sm:py-20">
+    <div class="nd-shell">
+        <div class="mb-8 fade-in">
+            <a class="text-sm font-black text-white/70" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Index">← Quay lại đơn hàng</a>
+            <div class="mt-5 flex flex-wrap items-center gap-3">
+                <h1 class="text-5xl font-black uppercase leading-none text-white sm:text-6xl">#@Model.MaDonHangCode</h1>
+                <span class="status-badge @StatusClass(code)">@(Model.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận")</span>
+            </div>
+            <p class="mt-4 max-w-2xl text-sm font-bold leading-7 text-white/76">
+                Chi tiết đơn lấy từ DonHang, ChiTietDonHang, ThanhToan và GiaoHang.
+            </p>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+            <section class="nd-card p-5 sm:p-6 fade-in">
+                <h2 class="text-2xl font-black uppercase">Sản phẩm</h2>
+                <div class="mt-5 grid gap-3">
+                    @foreach (var item in Model.ChiTietDonHangs)
+                    {
+                        var toppingText = item.ChiTietDonHangToppings.Any()
+                            ? string.Join(", ", item.ChiTietDonHangToppings.Select(topping => $"{topping.TenTopping} x{topping.SoLuong}"))
+                            : "Không topping";
+
+                        <article class="rounded-2xl border border-black/10 p-4">
+                            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                <div>
+                                    <h3 class="text-lg font-black uppercase">@item.TenSanPham</h3>
+                                    <p class="mt-1 text-sm font-bold text-[#6b7f77]">
+                                        Size @item.TenKichCo - Đường @item.MucDuong% - Đá @item.MucDa% - x@item.SoLuong
+                                    </p>
+                                    <p class="mt-1 text-xs font-semibold text-[#6b7f77]">@toppingText</p>
+                                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                                    {
+                                        <p class="mt-2 rounded-xl bg-[#eef5f1] px-3 py-2 text-xs font-bold text-[#061713]">@item.GhiChu</p>
+                                    }
+                                </div>
+                                <p class="text-lg font-black text-[#006241]">@Money(LineTotal(item))</p>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+
+            <aside class="grid gap-6">
+                <section class="nd-card p-5 sm:p-6 fade-in">
+                    <h2 class="text-2xl font-black uppercase">Tổng tiền</h2>
+                    <div class="mt-5 grid gap-3 text-sm font-bold text-[#6b7f77]">
+                        <div class="flex justify-between gap-4">
+                            <span>Tiền hàng</span>
+                            <span class="text-[#061713]">@Money(Model.TongTienHang)</span>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span>Giảm giá</span>
+                            <span class="text-[#061713]">-@Money(Model.TienGiamGia)</span>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span>Phí giao hàng</span>
+                            <span class="text-[#061713]">@Money(Model.PhiGiaoHang)</span>
+                        </div>
+                        <div class="h-px bg-black/10"></div>
+                        <div class="flex justify-between gap-4 text-lg font-black text-[#061713]">
+                            <span>Thanh toán</span>
+                            <span>@Money(OrderTotal(Model))</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="nd-card p-5 sm:p-6 fade-in">
+                    <h2 class="text-2xl font-black uppercase">Thông tin nhận hàng</h2>
+                    <div class="mt-4 grid gap-2 text-sm font-bold leading-6 text-[#6b7f77]">
+                        <p><span class="text-[#061713]">Người nhận:</span> @Model.TenNguoiNhan</p>
+                        <p><span class="text-[#061713]">Điện thoại:</span> @Model.SoDienThoaiNhan</p>
+                        <p><span class="text-[#061713]">Hình thức:</span> @Model.HinhThucNhanHang</p>
+                        <p><span class="text-[#061713]">Địa chỉ:</span> @(string.IsNullOrWhiteSpace(Model.DiaChiDayDu) ? "Tự đến lấy hoặc chưa nhập địa chỉ" : Model.DiaChiDayDu)</p>
+                        @if (!string.IsNullOrWhiteSpace(Model.GhiChuKhachHang))
+                        {
+                            <p><span class="text-[#061713]">Ghi chú:</span> @Model.GhiChuKhachHang</p>
+                        }
+                    </div>
+                </section>
+
+                <section class="nd-card p-5 sm:p-6 fade-in">
+                    <h2 class="text-2xl font-black uppercase">Thanh toán</h2>
+                    <div class="mt-4 grid gap-2 text-sm font-bold leading-6 text-[#6b7f77]">
+                        <p><span class="text-[#061713]">Phương thức:</span> @(Model.ThanhToan?.PhuongThucThanhToan ?? "Chưa có")</p>
+                        <p><span class="text-[#061713]">Trạng thái:</span> @(Model.ThanhToan?.TrangThaiThanhToan ?? "Chưa có")</p>
+                        <p><span class="text-[#061713]">Giao hàng:</span> @(Model.GiaoHang?.TrangThaiGiaoHang ?? "Không giao hàng")</p>
+                    </div>
+
+                    @if (CanCancel(code))
+                    {
+                        <form class="mt-5 grid gap-2" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Huy" method="post">
+                            <input type="hidden" name="id" value="@Model.MaDonHang" />
+                            <input class="nd-input" name="lyDoHuy" maxlength="500" placeholder="Lý do hủy đơn" />
+                            <button class="nd-soft-btn text-red-700" type="submit">Hủy đơn</button>
+                        </form>
+                    }
+                </section>
+            </aside>
+        </div>
+    </div>
+</section>

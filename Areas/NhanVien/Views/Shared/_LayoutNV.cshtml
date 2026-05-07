@@ -1,0 +1,491 @@
+@{
+    var title = ViewData["Title"] as string ?? "Nhân viên";
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Dashboard";
+    string Active(string controller) => string.Equals(currentController, controller, System.StringComparison.OrdinalIgnoreCase) ? "active" : "";
+    var dashboardActive = Active("Dashboard");
+    var donHangActive = Active("DonHang");
+    var sanPhamActive = Active("SanPham");
+    var khachHangActive = Active("KhachHang");
+    var baoCaoActive = Active("BaoCao");
+    var taiKhoanActive = Active("TaiKhoan");
+    var nhanVien = ViewBag.NhanVien as TaiKhoan;
+    var staffName = nhanVien?.HoTen ?? "Nhân viên";
+    var staffRole = nhanVien?.VaiTro?.MoTa ?? nhanVien?.VaiTro?.TenVaiTro ?? "Nhân viên";
+    var staffInitial = string.IsNullOrWhiteSpace(staffName) ? "NV" : staffName.Trim()[0].ToString().ToUpperInvariant();
+    var toast = TempData["NhanVienToast"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title - Nhân viên</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --nv-green: #006241;
+            --nv-hover: #00754a;
+            --nv-bg: #f4f7f5;
+            --nv-dark: #10231d;
+            --nv-border: #dbe5df;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--nv-bg);
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--nv-dark);
+            font-family: "Be Vietnam Pro", Arial, sans-serif;
+            background: var(--nv-bg);
+        }
+
+        .nv-layout {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 17rem 1fr;
+        }
+
+        .nv-sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            border-right: 1px solid var(--nv-border);
+            background: #fff;
+            box-shadow: 10px 0 30px rgba(16, 35, 29, .04);
+        }
+
+        .nv-brand {
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+            border-bottom: 1px solid var(--nv-border);
+            padding: 1.25rem;
+        }
+
+        .nv-logo {
+            display: inline-flex;
+            width: 2.8rem;
+            height: 2.8rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1rem;
+            color: #fff;
+            background: var(--nv-green);
+            font-weight: 900;
+        }
+
+        .nv-nav {
+            display: grid;
+            gap: .35rem;
+            padding: 1rem;
+        }
+
+        .nv-nav-link {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            min-height: 2.9rem;
+            border-radius: .9rem;
+            padding: .75rem .9rem;
+            color: #496159;
+            font-size: .9rem;
+            font-weight: 800;
+            transition: background .2s ease, color .2s ease, transform .2s ease;
+        }
+
+        .nv-nav-link:hover,
+        .nv-nav-link.active {
+            color: #fff;
+            background: var(--nv-green);
+            transform: translateX(2px);
+        }
+
+        .nv-main {
+            min-width: 0;
+        }
+
+        .nv-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            display: flex;
+            min-height: 4.5rem;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            border-bottom: 1px solid rgba(219, 229, 223, .82);
+            background: rgba(244, 247, 245, .9);
+            padding: .9rem 1.5rem;
+            backdrop-filter: blur(14px);
+        }
+
+        .nv-menu-btn,
+        .nv-icon-btn {
+            display: inline-flex;
+            width: 2.55rem;
+            height: 2.55rem;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--nv-border);
+            border-radius: .85rem;
+            color: var(--nv-dark);
+            background: #fff;
+            transition: transform .2s ease, border-color .2s ease;
+        }
+
+        .nv-menu-btn:hover,
+        .nv-icon-btn:hover {
+            border-color: rgba(0, 98, 65, .32);
+            transform: translateY(-1px);
+        }
+
+        .nv-content {
+            padding: 1.5rem;
+        }
+
+        .nv-page-title {
+            color: var(--nv-dark);
+            font-size: clamp(1.8rem, 3vw, 2.8rem);
+            font-weight: 900;
+            line-height: 1.05;
+            letter-spacing: 0;
+            text-transform: uppercase;
+        }
+
+        .nv-card {
+            border: 1px solid var(--nv-border);
+            border-radius: 1.25rem;
+            background: #fff;
+            box-shadow: 0 16px 40px rgba(16, 35, 29, .06);
+        }
+
+        .nv-stat-card {
+            border: 1px solid var(--nv-border);
+            border-radius: 1.15rem;
+            background: #fff;
+            box-shadow: 0 14px 32px rgba(16, 35, 29, .05);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+
+        .nv-stat-card:hover,
+        .nv-table-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 18px 42px rgba(16, 35, 29, .09);
+        }
+
+        .nv-primary-btn,
+        .nv-light-btn,
+        .nv-danger-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            min-height: 2.65rem;
+            border-radius: 999px;
+            padding: .65rem 1.05rem;
+            font-size: .8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .2s ease, background .2s ease, opacity .2s ease;
+        }
+
+        .nv-primary-btn {
+            color: #fff;
+            background: var(--nv-green);
+        }
+
+        .nv-primary-btn:hover {
+            background: var(--nv-hover);
+            transform: translateY(-1px);
+        }
+
+        .nv-light-btn {
+            color: var(--nv-dark);
+            border: 1px solid var(--nv-border);
+            background: #fff;
+        }
+
+        .nv-light-btn:hover {
+            border-color: rgba(0, 98, 65, .32);
+            transform: translateY(-1px);
+        }
+
+        .nv-danger-btn {
+            color: #b42318;
+            background: #fff1f1;
+        }
+
+        .nv-danger-btn:hover {
+            background: #ffe0e0;
+            transform: translateY(-1px);
+        }
+
+        .nv-input,
+        .nv-select,
+        .nv-textarea {
+            width: 100%;
+            border: 1px solid var(--nv-border);
+            border-radius: .95rem;
+            color: var(--nv-dark);
+            background: #fff;
+            font-size: .9rem;
+            font-weight: 700;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .nv-input,
+        .nv-select {
+            min-height: 2.85rem;
+            padding: 0 .95rem;
+        }
+
+        .nv-textarea {
+            min-height: 8rem;
+            resize: vertical;
+            padding: .9rem .95rem;
+        }
+
+        .nv-input:focus,
+        .nv-select:focus,
+        .nv-textarea:focus {
+            border-color: rgba(0, 98, 65, .5);
+            box-shadow: 0 0 0 4px rgba(0, 98, 65, .1);
+        }
+
+        .nv-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .nv-table th {
+            color: #60746c;
+            background: #f7faf8;
+            font-size: .76rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .nv-table th,
+        .nv-table td {
+            border-bottom: 1px solid #edf2ef;
+            padding: .95rem;
+            vertical-align: middle;
+        }
+
+        .nv-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .42rem .72rem;
+            font-size: .72rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .badge-new { color: #8a5a00; background: #fff3cd; }
+        .badge-making { color: #075985; background: #e0f2fe; }
+        .badge-shipping { color: #006241; background: #e7f5ef; }
+        .badge-done { color: #fff; background: #006241; }
+        .badge-danger { color: #b42318; background: #fff1f1; }
+        .badge-muted { color: #56655f; background: #edf2ef; }
+
+        .nv-modal-backdrop {
+            background: rgba(16, 35, 29, .46);
+            backdrop-filter: blur(8px);
+        }
+
+        .nv-modal {
+            transform: translateY(12px) scale(.98);
+            opacity: 0;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .nv-modal-backdrop.show .nv-modal {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        .nv-toast {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 90;
+            transform: translateY(.8rem);
+            max-width: min(24rem, calc(100vw - 2rem));
+            border-radius: 999px;
+            padding: .8rem 1rem;
+            color: #fff;
+            background: var(--nv-green);
+            box-shadow: 0 18px 44px rgba(16, 35, 29, .22);
+            font-size: .88rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .nv-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @@media (max-width: 1023px) {
+            .nv-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .nv-sidebar {
+                position: fixed;
+                inset: 0 auto 0 0;
+                z-index: 60;
+                width: min(17rem, 84vw);
+                transform: translateX(-102%);
+                transition: transform .24s ease;
+            }
+
+            body.nv-sidebar-open .nv-sidebar {
+                transform: translateX(0);
+            }
+
+            body.nv-sidebar-open::after {
+                position: fixed;
+                inset: 0;
+                z-index: 50;
+                background: rgba(16, 35, 29, .42);
+                content: "";
+            }
+        }
+
+        @@media (max-width: 767px) {
+            .nv-content,
+            .nv-topbar {
+                padding-inline: 1rem;
+            }
+
+            .nv-table-wrap {
+                overflow-x: auto;
+            }
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <div class="nv-layout">
+        <aside class="nv-sidebar" aria-label="Điều hướng nhân viên">
+            <div class="nv-brand">
+                <span class="nv-logo">NV</span>
+                <div>
+                    <p class="text-sm font-black uppercase text-[#10231d]">I'M WEB BUILD</p>
+                    <p class="text-xs font-bold text-[#60746c]">Khu vực nhân viên</p>
+                </div>
+            </div>
+
+            <nav class="nv-nav">
+                <a class="nv-nav-link @dashboardActive" asp-area="NhanVien" asp-controller="Dashboard" asp-action="Index">
+                    <i class="fa-solid fa-chart-line w-5" aria-hidden="true"></i>
+                    Tổng quan
+                </a>
+                <a class="nv-nav-link @donHangActive" asp-area="NhanVien" asp-controller="DonHang" asp-action="Index">
+                    <i class="fa-solid fa-receipt w-5" aria-hidden="true"></i>
+                    Đơn hàng
+                </a>
+                <a class="nv-nav-link @sanPhamActive" asp-area="NhanVien" asp-controller="SanPham" asp-action="Index">
+                    <i class="fa-solid fa-mug-hot w-5" aria-hidden="true"></i>
+                    Sản phẩm
+                </a>
+                <a class="nv-nav-link @khachHangActive" asp-area="NhanVien" asp-controller="KhachHang" asp-action="Index">
+                    <i class="fa-solid fa-users w-5" aria-hidden="true"></i>
+                    Khách hàng
+                </a>
+                <a class="nv-nav-link @baoCaoActive" asp-area="NhanVien" asp-controller="BaoCao" asp-action="Index">
+                    <i class="fa-solid fa-chart-column w-5" aria-hidden="true"></i>
+                    Báo cáo
+                </a>
+                <a class="nv-nav-link @taiKhoanActive" asp-area="NhanVien" asp-controller="TaiKhoan" asp-action="Index">
+                    <i class="fa-solid fa-user-gear w-5" aria-hidden="true"></i>
+                    Tài khoản
+                </a>
+                <form class="mt-3" asp-area="NhanVien" asp-controller="Login" asp-action="Logout" method="post">
+                    <button class="nv-nav-link w-full text-left" type="submit">
+                        <i class="fa-solid fa-arrow-right-from-bracket w-5" aria-hidden="true"></i>
+                        Đăng xuất
+                    </button>
+                </form>
+            </nav>
+        </aside>
+
+        <main class="nv-main">
+            <header class="nv-topbar">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button id="nv-menu-toggle" class="nv-menu-btn lg:hidden" type="button" aria-label="Mở menu nhân viên">
+                        <i class="fa-solid fa-bars" aria-hidden="true"></i>
+                    </button>
+                    <div class="min-w-0">
+                        <p class="text-xs font-black uppercase tracking-[.16em] text-[#60746c]">Nhân viên</p>
+                        <h1 class="truncate text-lg font-black text-[#10231d]">@title</h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button class="nv-icon-btn" type="button" aria-label="Thông báo">
+                        <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                    </button>
+                    <div class="hidden text-right sm:block">
+                        <p class="text-sm font-black text-[#10231d]">@staffName</p>
+                        <p class="text-xs font-bold text-[#60746c]">@staffRole</p>
+                    </div>
+                    <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#006241] text-sm font-black text-white">@staffInitial</span>
+                </div>
+            </header>
+
+            <section class="nv-content">
+                @RenderBody()
+            </section>
+        </main>
+    </div>
+
+    <div id="nv-toast" class="nv-toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (() => {
+            const toggle = document.getElementById("nv-menu-toggle");
+            toggle?.addEventListener("click", () => {
+                document.body.classList.toggle("nv-sidebar-open");
+            });
+
+            document.querySelectorAll(".nv-nav-link").forEach((link) => {
+                link.addEventListener("click", () => document.body.classList.remove("nv-sidebar-open"));
+            });
+
+            window.nvToast = (message) => {
+                const toast = document.getElementById("nv-toast");
+                if (!toast) return;
+                toast.textContent = message;
+                toast.classList.add("show");
+                clearTimeout(window.__nvToastTimer);
+                window.__nvToastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+            };
+
+            const serverToast = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(toast ?? ""));
+            if (serverToast) requestAnimationFrame(() => window.nvToast(serverToast));
+        })();
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

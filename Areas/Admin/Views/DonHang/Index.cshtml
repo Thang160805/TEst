@@ -1,0 +1,123 @@
+@{
+    ViewData["Title"] = "Đơn hàng";
+    var donHangs = ViewBag.DonHangs as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    var trangThaiDangChon = ViewBag.TrangThai as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    var statuses = new[]
+    {
+        new { Code = "", Label = "Tất cả" },
+        new { Code = "CHO_XAC_NHAN", Label = "Chờ xác nhận" },
+        new { Code = "DANG_PHA", Label = "Đang pha" },
+        new { Code = "DANG_GIAO", Label = "Đang giao" },
+        new { Code = "HOAN_THANH", Label = "Hoàn thành" },
+        new { Code = "DA_HUY", Label = "Đã hủy" }
+    };
+    var updateStatuses = statuses.Where(item => item.Code != "").ToArray();
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string Code(DonHang order) => order.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    string Text(DonHang order) => order.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận";
+    string Badge(string code) => code switch
+    {
+        "DANG_PHA" => "badge-blue",
+        "DANG_GIAO" => "badge-green",
+        "HOAN_THANH" => "badge-dark",
+        "DA_HUY" => "badge-danger",
+        _ => "badge-new"
+    };
+    decimal Total(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Vận hành</p>
+        <h2 class="ad-page-title">Đơn hàng</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto_auto]" asp-area="Admin" asp-controller="DonHang" asp-action="Index" method="get">
+        <input class="ad-input min-w-[16rem]" name="keyword" value="@keyword" placeholder="Tìm mã đơn, người nhận..." />
+        <select class="ad-select" name="trangThai">
+            @foreach (var item in statuses)
+            {
+                if (item.Code == trangThaiDangChon)
+                {
+                    <option value="@item.Code" selected>@item.Label</option>
+                }
+                else
+                {
+                    <option value="@item.Code">@item.Label</option>
+                }
+            }
+        </select>
+        <button class="ad-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Người nhận</th>
+                    <th>Sản phẩm</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in donHangs)
+                {
+                    var code = Code(order);
+                    <tr>
+                        <td class="font-black">#@order.MaDonHangCode</td>
+                        <td>
+                            <p class="font-black">@order.TenNguoiNhan</p>
+                            <p class="text-xs font-bold text-[#60746c]">@order.SoDienThoaiNhan</p>
+                            <p class="text-xs font-bold text-[#60746c]">@order.NgayTao.ToString("dd/MM/yyyy HH:mm")</p>
+                        </td>
+                        <td>
+                            <div class="grid gap-1 text-sm font-bold">
+                                @foreach (var line in order.ChiTietDonHangs.Take(3))
+                                {
+                                    <span>@line.TenSanPham x@line.SoLuong</span>
+                                }
+                                @if (order.ChiTietDonHangs.Count > 3)
+                                {
+                                    <span class="text-xs text-[#60746c]">Còn @(order.ChiTietDonHangs.Count - 3) dòng khác</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <p class="font-black">@Money(Total(order))</p>
+                            <p class="text-xs font-bold text-[#60746c]">@(order.ThanhToan?.TrangThaiThanhToan ?? "Chưa có")</p>
+                        </td>
+                        <td><span class="ad-badge @Badge(code)">@Text(order)</span></td>
+                        <td>
+                            <form class="grid min-w-48 gap-2" asp-area="Admin" asp-controller="DonHang" asp-action="CapNhatTrangThai" method="post">
+                                <input type="hidden" name="id" value="@order.MaDonHang" />
+                                <select class="ad-select" name="maTrangThai">
+                                    @foreach (var status in updateStatuses)
+                                    {
+                                        if (status.Code == code)
+                                        {
+                                            <option value="@status.Code" selected>@status.Label</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@status.Code">@status.Label</option>
+                                        }
+                                    }
+                                </select>
+                                <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!donHangs.Any())
+                {
+                    <tr><td colspan="6" class="text-center font-bold text-[#60746c]">Không có đơn hàng phù hợp.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

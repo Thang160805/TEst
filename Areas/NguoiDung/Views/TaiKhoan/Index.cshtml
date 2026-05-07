@@ -1,0 +1,173 @@
+@{
+    ViewData["Title"] = "Tài khoản";
+    var khachHang = ViewBag.KhachHang as TaiKhoan;
+    var donHangGanDay = ViewBag.DonHangGanDay as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    var maGiamGias = ViewBag.MaGiamGias as IEnumerable<TaiKhoanMaGiamGia> ?? Enumerable.Empty<TaiKhoanMaGiamGia>();
+    var gender = khachHang?.GioiTinh ?? "";
+    var isNam = gender == "Nam";
+    var isNu = gender == "Nữ";
+    var isKhac = gender == "Khác";
+    var ngaySinhValue = khachHang?.NgaySinh?.ToString("yyyy-MM-dd") ?? "";
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string Initials(string? name)
+    {
+        var parts = (name ?? "ND").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0)
+        {
+            return "ND";
+        }
+
+        return string.Concat(parts.Take(2).Select(part => part[0])).ToUpperInvariant();
+    }
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+    string DiscountText(MaGiamGia ma) => ma.LoaiGiamGia == "PHAN_TRAM" ? $"{ma.GiaTriGiam:N0}%" : Money(ma.GiaTriGiam);
+}
+
+<section class="py-14 sm:py-20">
+    <div class="nd-shell">
+        <div class="mb-8 fade-in">
+            <p class="text-xs font-black uppercase tracking-[.3em] text-white/62">Hồ sơ khách hàng</p>
+            <h1 class="mt-4 text-5xl font-black uppercase leading-none text-white sm:text-6xl">Tài khoản</h1>
+            <p class="mt-4 max-w-2xl text-sm font-bold leading-7 text-white/76">
+                Thông tin tài khoản, đơn gần đây và mã giảm giá đều lấy trực tiếp từ database.
+            </p>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-[20rem_1fr]">
+            <aside class="nd-card p-5 sm:p-6 fade-in lg:sticky lg:top-28">
+                <div class="text-center">
+                    <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-[#006241] text-3xl font-black text-white">@Initials(khachHang?.HoTen)</div>
+                    <h2 class="mt-4 text-xl font-black uppercase">@(khachHang?.HoTen ?? "Khách hàng")</h2>
+                    <p class="mt-1 text-sm font-bold text-[#6b7f77]">@(khachHang?.Email ?? "")</p>
+                    <p class="mt-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                        Tạo ngày @(khachHang?.NgayTao.ToString("dd/MM/yyyy") ?? "--")
+                    </p>
+                </div>
+                <nav class="mt-6 grid gap-3">
+                    <a class="nd-green-btn" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Index">
+                        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+                        Đơn hàng
+                    </a>
+                    <a class="nd-soft-btn" asp-area="NguoiDung" asp-controller="GioHang" asp-action="Index">
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        Giỏ hàng
+                    </a>
+                    <form asp-area="NguoiDung" asp-controller="Login" asp-action="Logout" method="post">
+                        <button class="nd-soft-btn w-full text-red-700" type="submit">
+                            <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                            Đăng xuất
+                        </button>
+                    </form>
+                </nav>
+            </aside>
+
+            <div class="grid gap-6">
+                <section class="nd-card p-5 sm:p-6 fade-in">
+                    <h2 class="text-2xl font-black uppercase">Thông tin cá nhân</h2>
+                    <form class="mt-5 grid gap-4 sm:grid-cols-2" asp-area="NguoiDung" asp-controller="TaiKhoan" asp-action="CapNhat" method="post">
+                        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                            Họ và tên
+                            <input class="nd-input" name="hoTen" type="text" value="@(khachHang?.HoTen ?? "")" required />
+                        </label>
+                        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                            Email
+                            <input class="nd-input" name="email" type="email" value="@(khachHang?.Email ?? "")" required />
+                        </label>
+                        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                            Số điện thoại
+                            <input class="nd-input" name="soDienThoai" type="tel" value="@(khachHang?.SoDienThoai ?? "")" placeholder="0901234567" />
+                        </label>
+                        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                            Ngày sinh
+                            <input class="nd-input" name="ngaySinh" type="date" value="@ngaySinhValue" />
+                        </label>
+                        <label class="grid gap-2 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77] sm:col-span-2">
+                            Giới tính
+                            <select class="nd-select" name="gioiTinh">
+                                <option value="">Chưa chọn</option>
+                                <option value="Nam" selected="@isNam">Nam</option>
+                                <option value="Nữ" selected="@isNu">Nữ</option>
+                                <option value="Khác" selected="@isKhac">Khác</option>
+                            </select>
+                        </label>
+                        <button class="nd-green-btn sm:col-span-2" type="submit">
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                            Cập nhật thông tin
+                        </button>
+                    </form>
+                </section>
+
+                <section class="nd-card p-5 sm:p-6 fade-in">
+                    <h2 class="text-2xl font-black uppercase">Đổi mật khẩu</h2>
+                    <form class="mt-5 grid gap-4 sm:grid-cols-3" asp-area="NguoiDung" asp-controller="TaiKhoan" asp-action="DoiMatKhau" method="post">
+                        <input class="nd-input" name="matKhauCu" type="password" placeholder="Mật khẩu hiện tại" required />
+                        <input class="nd-input" name="matKhauMoi" type="password" placeholder="Mật khẩu mới" minlength="6" required />
+                        <input class="nd-input" name="xacNhanMatKhau" type="password" placeholder="Nhập lại mật khẩu" minlength="6" required />
+                        <button class="nd-soft-btn sm:col-span-3" type="submit">Cập nhật mật khẩu</button>
+                    </form>
+                </section>
+
+                <section class="grid gap-6 xl:grid-cols-2">
+                    <div class="nd-card p-5 sm:p-6 fade-in">
+                        <div class="mb-4 flex items-center justify-between gap-4">
+                            <h2 class="text-2xl font-black uppercase">Đơn gần đây</h2>
+                            <a class="text-xs font-black uppercase text-[#006241]" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Index">Xem tất cả</a>
+                        </div>
+                        <div class="grid gap-3">
+                            @if (!donHangGanDay.Any())
+                            {
+                                <p class="rounded-2xl bg-[#eef5f1] p-4 text-sm font-bold text-[#6b7f77]">Chưa có đơn hàng.</p>
+                            }
+                            else
+                            {
+                                @foreach (var donHang in donHangGanDay)
+                                {
+                                    <a class="rounded-2xl border border-black/10 p-4" asp-area="NguoiDung" asp-controller="DonHang" asp-action="ChiTiet" asp-route-id="@donHang.MaDonHang">
+                                        <div class="flex items-center justify-between gap-4">
+                                            <span class="font-black uppercase">#@donHang.MaDonHangCode</span>
+                                            <span class="text-sm font-black text-[#006241]">@Money(OrderTotal(donHang))</span>
+                                        </div>
+                                        <p class="mt-2 text-xs font-bold text-[#6b7f77]">
+                                            @(donHang.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận") - @donHang.NgayTao.ToString("dd/MM/yyyy")
+                                        </p>
+                                    </a>
+                                }
+                            }
+                        </div>
+                    </div>
+
+                    <div class="nd-card p-5 sm:p-6 fade-in">
+                        <h2 class="text-2xl font-black uppercase">Mã giảm giá</h2>
+                        <div class="mt-4 grid gap-3">
+                            @if (!maGiamGias.Any())
+                            {
+                                <p class="rounded-2xl bg-[#eef5f1] p-4 text-sm font-bold text-[#6b7f77]">Không có mã giảm giá khả dụng.</p>
+                            }
+                            else
+                            {
+                                @foreach (var item in maGiamGias.Where(discount => discount.MaGiamGiaNavigation != null))
+                                {
+                                    var ma = item.MaGiamGiaNavigation!;
+
+                                    <article class="rounded-2xl border border-black/10 p-4">
+                                        <div class="flex items-start justify-between gap-4">
+                                            <div>
+                                                <p class="text-xl font-black uppercase">@ma.MaCode</p>
+                                                <p class="mt-1 text-sm font-bold text-[#6b7f77]">@ma.TenMaGiamGia</p>
+                                            </div>
+                                            <span class="rounded-full bg-[#e7f5ef] px-3 py-1 text-sm font-black text-[#006241]">@DiscountText(ma)</span>
+                                        </div>
+                                        <p class="mt-3 text-xs font-black uppercase tracking-[.12em] text-[#6b7f77]">
+                                            Hết hạn @ma.NgayKetThuc.ToString("dd/MM/yyyy")
+                                        </p>
+                                    </article>
+                                }
+                            }
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</section>

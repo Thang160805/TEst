@@ -1,0 +1,127 @@
+@{
+    ViewData["Title"] = "Đơn hàng";
+    var donHangs = ViewBag.DonHangs as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    var trangThaiDangChon = ViewBag.TrangThai as string ?? "";
+    var keyword = ViewBag.Keyword as string ?? "";
+    var filters = new[]
+    {
+        new { Code = "", Label = "Tất cả" },
+        new { Code = "CHO_XAC_NHAN", Label = "Chờ xác nhận" },
+        new { Code = "DANG_PHA", Label = "Đang pha chế" },
+        new { Code = "DANG_GIAO", Label = "Đang giao" },
+        new { Code = "HOAN_THANH", Label = "Hoàn thành" },
+        new { Code = "DA_HUY", Label = "Đã hủy" }
+    };
+    var updateStatuses = filters.Where(item => !string.IsNullOrWhiteSpace(item.Code)).ToArray();
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string StatusCode(DonHang order) => order.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    string StatusText(DonHang order) => order.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận";
+    string BadgeClass(string code) => code switch
+    {
+        "DANG_PHA" => "badge-making",
+        "DANG_GIAO" => "badge-shipping",
+        "HOAN_THANH" => "badge-done",
+        "DA_HUY" => "badge-danger",
+        _ => "badge-new"
+    };
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+    decimal LineTotal(ChiTietDonHang item) => (item.DonGia + item.TongTienTopping) * item.SoLuong;
+}
+
+<div class="mb-6 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Quản lý</p>
+        <h2 class="nv-page-title">Đơn hàng</h2>
+    </div>
+    <form class="grid gap-3 sm:grid-cols-[1fr_auto_auto]" asp-area="NhanVien" asp-controller="DonHang" asp-action="Index" method="get">
+        <input class="nv-input min-w-[16rem]" name="keyword" value="@keyword" type="search" placeholder="Tìm mã đơn, khách hàng..." />
+        <select class="nv-select" name="trangThai">
+            @foreach (var filter in filters)
+            {
+                if (trangThaiDangChon == filter.Code)
+                {
+                    <option value="@filter.Code" selected>@filter.Label</option>
+                }
+                else
+                {
+                    <option value="@filter.Code">@filter.Label</option>
+                }
+            }
+        </select>
+        <button class="nv-primary-btn" type="submit">Lọc</button>
+    </form>
+</div>
+
+<section class="nv-card p-4 sm:p-5">
+    <div class="nv-table-wrap">
+        <table class="nv-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Sản phẩm</th>
+                    <th>Trạng thái</th>
+                    <th>Tổng</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!donHangs.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="text-center font-bold text-[#60746c]">Không có đơn hàng phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var donHang in donHangs)
+                    {
+                        var code = StatusCode(donHang);
+                        <tr>
+                            <td class="font-black">#@donHang.MaDonHangCode</td>
+                            <td>
+                                <p class="font-black">@donHang.TenNguoiNhan</p>
+                                <p class="text-xs font-bold text-[#60746c]">@donHang.SoDienThoaiNhan</p>
+                                <p class="text-xs font-bold text-[#60746c]">@donHang.NgayTao.ToString("dd/MM/yyyy HH:mm")</p>
+                            </td>
+                            <td>
+                                <div class="grid gap-1 text-sm font-bold">
+                                    @foreach (var item in donHang.ChiTietDonHangs.Take(3))
+                                    {
+                                        <span>@item.TenSanPham x@item.SoLuong - @Money(LineTotal(item))</span>
+                                    }
+                                    @if (donHang.ChiTietDonHangs.Count > 3)
+                                    {
+                                        <span class="text-xs text-[#60746c]">Còn @(donHang.ChiTietDonHangs.Count - 3) dòng khác</span>
+                                    }
+                                </div>
+                            </td>
+                            <td><span class="nv-badge @BadgeClass(code)">@StatusText(donHang)</span></td>
+                            <td class="font-black">@Money(OrderTotal(donHang))</td>
+                            <td>
+                                <form class="grid min-w-48 gap-2" asp-area="NhanVien" asp-controller="DonHang" asp-action="CapNhatTrangThai" method="post">
+                                    <input type="hidden" name="id" value="@donHang.MaDonHang" />
+                                    <select class="nv-select" name="maTrangThai">
+                                        @foreach (var status in updateStatuses)
+                                        {
+                                            if (code == status.Code)
+                                            {
+                                                <option value="@status.Code" selected>@status.Label</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@status.Code">@status.Label</option>
+                                            }
+                                        }
+                                    </select>
+                                    <button class="nv-primary-btn !min-h-9" type="submit">Lưu</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

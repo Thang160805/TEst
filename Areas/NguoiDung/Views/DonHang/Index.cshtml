@@ -1,0 +1,141 @@
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+    var donHangs = ViewBag.DonHangs as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    var trangThaiDangChon = ViewBag.TrangThai as string ?? "";
+    var filters = new[]
+    {
+        new { Code = "", Label = "Tất cả" },
+        new { Code = "CHO_XAC_NHAN", Label = "Chờ xác nhận" },
+        new { Code = "DANG_GIAO", Label = "Đang giao" },
+        new { Code = "HOAN_THANH", Label = "Hoàn thành" },
+        new { Code = "DA_HUY", Label = "Đã hủy" }
+    };
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string StatusCode(DonHang order) => order.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    string StatusText(DonHang order) => order.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận";
+    string StatusClass(string code) => code switch
+    {
+        "HOAN_THANH" => "status-done",
+        "DA_HUY" => "status-cancel",
+        "DANG_GIAO" => "status-ship",
+        _ => "status-new"
+    };
+    bool CanCancel(string code) => code != "DANG_GIAO" && code != "HOAN_THANH" && code != "DA_HUY";
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+    decimal LineTotal(ChiTietDonHang item) => (item.DonGia + item.TongTienTopping) * item.SoLuong;
+}
+
+@section Styles {
+    <style>
+        .order-card {
+            border: 1px solid rgba(0, 31, 24, .08);
+            border-radius: 1.6rem;
+            background: #fff;
+            box-shadow: 0 16px 36px rgba(0, 0, 0, .07);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .45rem .75rem;
+            font-size: .72rem;
+            font-weight: 900;
+        }
+
+        .status-new { color: #8a5a00; background: #fff3cd; }
+        .status-ship { color: #006241; background: #e7f5ef; }
+        .status-done { color: #fff; background: #006241; }
+        .status-cancel { color: #991b1b; background: #fee2e2; }
+    </style>
+}
+
+<section class="py-14 sm:py-20">
+    <div class="nd-shell">
+        <div class="mb-8 fade-in">
+            <p class="text-xs font-black uppercase tracking-[.3em] text-white/62">Tài khoản khách hàng</p>
+            <h1 class="mt-4 text-5xl font-black uppercase leading-none text-white sm:text-6xl">Đơn hàng của tôi</h1>
+            <p class="mt-4 max-w-2xl text-sm font-bold leading-7 text-white/76">
+                Lịch sử đơn hàng được lấy từ bảng DonHang, ChiTietDonHang, ThanhToan và GiaoHang.
+            </p>
+        </div>
+
+        <section class="nd-card p-5 sm:p-6 fade-in">
+            <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <h2 class="text-2xl font-black uppercase">Lịch sử đơn hàng</h2>
+                <div class="flex flex-wrap gap-2">
+                    @foreach (var filter in filters)
+                    {
+                        var active = string.Equals(trangThaiDangChon, filter.Code, StringComparison.OrdinalIgnoreCase);
+                        <a class="rounded-full px-4 py-2 text-xs font-black uppercase @(active ? "bg-[#006241] text-white" : "bg-[#eef5f1] text-[#061713]")"
+                           asp-area="NguoiDung"
+                           asp-controller="DonHang"
+                           asp-action="Index"
+                           asp-route-trangThai="@(string.IsNullOrWhiteSpace(filter.Code) ? null : filter.Code)">
+                            @filter.Label
+                        </a>
+                    }
+                </div>
+            </div>
+
+            @if (!donHangs.Any())
+            {
+                <div class="rounded-[1.6rem] bg-[#eef5f1] p-6 text-center">
+                    <p class="text-xl font-black uppercase">Chưa có đơn hàng</p>
+                    <p class="mt-2 text-sm font-semibold text-[#6b7f77]">Khi đặt hàng thành công, đơn sẽ xuất hiện tại đây từ database.</p>
+                    <a class="nd-green-btn mt-5" asp-area="NguoiDung" asp-controller="Home" asp-action="Index" asp-fragment="menu">Đặt món</a>
+                </div>
+            }
+            else
+            {
+                <div class="grid gap-4">
+                    @foreach (var donHang in donHangs)
+                    {
+                        var code = StatusCode(donHang);
+                        <article class="order-card grid gap-4 p-4 lg:grid-cols-[1fr_auto] lg:items-start">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <h3 class="text-xl font-black uppercase">#@donHang.MaDonHangCode</h3>
+                                    <span class="status-badge @StatusClass(code)">@StatusText(donHang)</span>
+                                </div>
+                                <p class="mt-2 text-sm font-bold text-[#6b7f77]">
+                                    Ngày đặt: @donHang.NgayTao.ToString("dd/MM/yyyy HH:mm") - @donHang.HinhThucNhanHang
+                                </p>
+                                <p class="mt-1 text-sm font-bold text-[#6b7f77]">
+                                    @donHang.ChiTietDonHangs.Sum(item => item.SoLuong) món - Tổng thanh toán @Money(OrderTotal(donHang))
+                                </p>
+
+                                <div class="mt-4 grid gap-2">
+                                    @foreach (var item in donHang.ChiTietDonHangs.Take(3))
+                                    {
+                                        <div class="flex items-center justify-between gap-4 rounded-2xl bg-[#f6f5f1] px-4 py-3 text-sm">
+                                            <span class="font-black">@item.TenSanPham x@item.SoLuong</span>
+                                            <span class="font-black text-[#006241]">@Money(LineTotal(item))</span>
+                                        </div>
+                                    }
+                                    @if (donHang.ChiTietDonHangs.Count > 3)
+                                    {
+                                        <p class="text-xs font-bold text-[#6b7f77]">Còn @(donHang.ChiTietDonHangs.Count - 3) dòng sản phẩm khác.</p>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="grid gap-3 lg:min-w-64">
+                                <a class="nd-green-btn !min-h-[2.75rem]" asp-area="NguoiDung" asp-controller="DonHang" asp-action="ChiTiet" asp-route-id="@donHang.MaDonHang">Xem chi tiết</a>
+                                @if (CanCancel(code))
+                                {
+                                    <form class="grid gap-2" asp-area="NguoiDung" asp-controller="DonHang" asp-action="Huy" method="post">
+                                        <input type="hidden" name="id" value="@donHang.MaDonHang" />
+                                        <input class="nd-input !min-h-[2.75rem]" name="lyDoHuy" maxlength="500" placeholder="Lý do hủy đơn" />
+                                        <button class="nd-soft-btn text-red-700" type="submit">Hủy đơn</button>
+                                    </form>
+                                }
+                            </div>
+                        </article>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</section>

@@ -1,0 +1,86 @@
+@{
+    ViewData["Title"] = "Đánh giá";
+    var danhGias = ViewBag.DanhGias as IEnumerable<DanhGia> ?? Enumerable.Empty<DanhGia>();
+    var visibleCount = danhGias.Count(item => item.DangHienThi);
+    var hiddenCount = danhGias.Count(item => !item.DangHienThi);
+    var averageStars = danhGias.Any() ? danhGias.Average(item => item.SoSao) : 0;
+    string Stars(byte value) => new string('★', value) + new string('☆', Math.Max(0, 5 - value));
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Nội dung khách hàng</p>
+        <h2 class="ad-page-title">Đánh giá</h2>
+    </div>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Điểm trung bình</p>
+        <p class="mt-1 text-3xl font-black">@averageStars.ToString("0.0")/5</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Tổng đánh giá</p>
+        <p class="mt-1 text-3xl font-black">@danhGias.Count()</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đang hiển thị</p>
+        <p class="mt-1 text-3xl font-black">@visibleCount</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đang ẩn</p>
+        <p class="mt-1 text-3xl font-black">@hiddenCount</p>
+    </article>
+</section>
+
+<section class="ad-card p-4 sm:p-5">
+    <div class="ad-table-wrap">
+        <table class="ad-table">
+            <thead>
+                <tr>
+                    <th>Khách hàng</th>
+                    <th>Sản phẩm</th>
+                    <th>Đơn hàng</th>
+                    <th>Số sao</th>
+                    <th>Bình luận</th>
+                    <th>Ngày tạo</th>
+                    <th>Cập nhật</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in danhGias)
+                {
+                    <tr>
+                        <td>
+                            <p class="font-black">@item.TaiKhoan?.HoTen</p>
+                            <p class="text-xs font-bold text-[#60746c]">@item.TaiKhoan?.Email</p>
+                        </td>
+                        <td>@item.SanPham?.TenSanPham</td>
+                        <td>
+                            <p class="font-black">@item.DonHang?.MaDonHangCode</p>
+                            <p class="text-xs font-bold text-[#60746c]">#@item.MaDonHang</p>
+                        </td>
+                        <td class="font-black text-[#f59e0b]">@Stars(item.SoSao)</td>
+                        <td class="max-w-md text-sm font-semibold text-[#60746c]">@(string.IsNullOrWhiteSpace(item.BinhLuan) ? "--" : item.BinhLuan)</td>
+                        <td>@item.NgayTao.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <form class="flex items-center gap-2" asp-area="Admin" asp-controller="DanhGia" asp-action="CapNhatHienThi" method="post">
+                                <input type="hidden" name="maDanhGia" value="@item.MaDanhGia" />
+                                <input type="hidden" name="dangHienThi" value="false" />
+                                <label class="inline-flex items-center gap-2 text-xs font-black uppercase text-[#60746c]">
+                                    <input type="checkbox" name="dangHienThi" value="true" checked="@item.DangHienThi" class="h-4 w-4 accent-[#006241]" />
+                                    Hiển thị
+                                </label>
+                                <button class="ad-primary-btn !min-h-9" type="submit">Lưu</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!danhGias.Any())
+                {
+                    <tr><td colspan="7" class="text-center font-bold text-[#60746c]">Chưa có đánh giá.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,123 @@
+@{
+    var title = ViewData["Title"] as string ?? "Đăng nhập quản trị";
+    var toast = TempData["AdminToast"] as string;
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@title - Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: #10231d;
+            font-family: "Be Vietnam Pro", Arial, sans-serif;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(0, 98, 65, .16), transparent 28%),
+                linear-gradient(135deg, #eef4f0, #f8faf8);
+        }
+
+        .ad-auth-card {
+            border: 1px solid #dbe5df;
+            border-radius: 1.5rem;
+            background: #fff;
+            box-shadow: 0 24px 70px rgba(16, 35, 29, .1);
+        }
+
+        .ad-auth-input {
+            width: 100%;
+            min-height: 3rem;
+            border: 1px solid #dbe5df;
+            border-radius: .95rem;
+            padding: 0 1rem;
+            color: #10231d;
+            background: #fff;
+            font-weight: 700;
+            outline: none;
+            transition: border-color .2s ease, box-shadow .2s ease;
+        }
+
+        .ad-auth-input:focus {
+            border-color: rgba(0, 98, 65, .5);
+            box-shadow: 0 0 0 4px rgba(0, 98, 65, .1);
+        }
+
+        .ad-auth-input.input-error {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 4px rgba(220, 38, 38, .08);
+        }
+
+        .ad-auth-btn {
+            display: inline-flex;
+            min-height: 3rem;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            border-radius: 999px;
+            padding: .75rem 1.25rem;
+            color: #fff;
+            background: #006241;
+            font-size: .85rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: background .2s ease, transform .2s ease;
+        }
+
+        .ad-auth-btn:hover {
+            background: #00754a;
+            transform: translateY(-1px);
+        }
+
+        .ad-auth-toast {
+            position: fixed;
+            right: 1rem;
+            bottom: 1rem;
+            z-index: 80;
+            max-width: min(24rem, calc(100vw - 2rem));
+            transform: translateY(.8rem);
+            border-radius: 999px;
+            padding: .8rem 1rem;
+            color: #fff;
+            background: #006241;
+            box-shadow: 0 18px 44px rgba(16, 35, 29, .18);
+            font-size: .88rem;
+            font-weight: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform .22s ease, opacity .22s ease;
+        }
+
+        .ad-auth-toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    @RenderBody()
+    <div id="ad-auth-toast" class="ad-auth-toast" role="status" aria-live="polite"></div>
+    <script>
+        window.adAuthToast = (message) => {
+            const toast = document.getElementById("ad-auth-toast");
+            if (!toast) return;
+            toast.textContent = message;
+            toast.classList.add("show");
+            clearTimeout(window.__adAuthToastTimer);
+            window.__adAuthToastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+        };
+        const serverToast = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(toast ?? ""));
+        if (serverToast) requestAnimationFrame(() => window.adAuthToast(serverToast));
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

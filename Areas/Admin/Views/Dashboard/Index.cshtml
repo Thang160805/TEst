@@ -1,0 +1,108 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    var donMoi = ViewBag.DonMoi as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    var tonKhoCanhBao = ViewBag.TonKhoCanhBao as IEnumerable<TonKhoNguyenLieu> ?? Enumerable.Empty<TonKhoNguyenLieu>();
+    object? soDonView = ViewBag.SoDonHomNay;
+    object? doanhThuView = ViewBag.DoanhThuHomNay;
+    object? soSanPhamView = ViewBag.SoSanPham;
+    object? soKhachHangView = ViewBag.SoKhachHang;
+    var soDon = soDonView is int v1 ? v1 : 0;
+    var soSanPham = soSanPhamView is int v2 ? v2 : 0;
+    var soKhachHang = soKhachHangView is int v3 ? v3 : 0;
+    var doanhThu = doanhThuView is decimal v4 ? v4 : 0m;
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string StatusText(DonHang order) => order.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận";
+    string StatusClass(DonHang order)
+    {
+        var code = order.TrangThaiDonHang?.MaTrangThaiCode ?? "";
+        return code switch
+        {
+            "DANG_GIAO" => "badge-green",
+            "HOAN_THANH" => "badge-dark",
+            "DA_HUY" => "badge-danger",
+            "DANG_PHA" => "badge-blue",
+            _ => "badge-new"
+        };
+    }
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Tổng quan hệ thống</p>
+        <h2 class="ad-page-title">Dashboard</h2>
+    </div>
+    <a class="ad-primary-btn" asp-area="Admin" asp-controller="BaoCao" asp-action="Index">Xem báo cáo</a>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Đơn hôm nay</p>
+        <p class="mt-1 text-3xl font-black">@soDon</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Doanh thu hôm nay</p>
+        <p class="mt-1 text-3xl font-black">@Money(doanhThu)</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Sản phẩm đang bán</p>
+        <p class="mt-1 text-3xl font-black">@soSanPham</p>
+    </article>
+    <article class="ad-stat-card p-5">
+        <p class="text-sm font-bold text-[#60746c]">Khách hàng</p>
+        <p class="mt-1 text-3xl font-black">@soKhachHang</p>
+    </article>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[1fr_24rem]">
+    <div class="ad-card p-5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <h3 class="text-xl font-black uppercase">Đơn mới nhất</h3>
+            <a class="text-sm font-black text-[#006241]" asp-area="Admin" asp-controller="DonHang" asp-action="Index">Xem tất cả</a>
+        </div>
+        <div class="ad-table-wrap">
+            <table class="ad-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Người nhận</th>
+                        <th>Trạng thái</th>
+                        <th>Tổng</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var donHang in donMoi)
+                    {
+                        <tr>
+                            <td class="font-black">#@donHang.MaDonHangCode</td>
+                            <td>@donHang.TenNguoiNhan</td>
+                            <td><span class="ad-badge @StatusClass(donHang)">@StatusText(donHang)</span></td>
+                            <td class="font-black">@Money(donHang.TongTienHang - donHang.TienGiamGia + donHang.PhiGiaoHang)</td>
+                        </tr>
+                    }
+                    @if (!donMoi.Any())
+                    {
+                        <tr><td colspan="4" class="text-center font-bold text-[#60746c]">Chưa có đơn hàng.</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <aside class="ad-card p-5">
+        <h3 class="mb-4 text-xl font-black uppercase">Cảnh báo tồn kho</h3>
+        <div class="grid gap-3">
+            @foreach (var item in tonKhoCanhBao)
+            {
+                <div class="rounded-2xl bg-[#fff3cd] p-4 text-sm font-bold">
+                    <p class="font-black">@item.NguyenLieu?.TenNguyenLieu</p>
+                    <p class="mt-1 text-[#60746c]">Tồn @item.SoLuongTon / tối thiểu @item.SoLuongToiThieu @item.NguyenLieu?.DonViTinh</p>
+                </div>
+            }
+            @if (!tonKhoCanhBao.Any())
+            {
+                <p class="rounded-2xl bg-[#f7faf8] p-4 text-sm font-bold text-[#60746c]">Không có nguyên liệu dưới mức tối thiểu.</p>
+            }
+        </div>
+    </aside>
+</section>

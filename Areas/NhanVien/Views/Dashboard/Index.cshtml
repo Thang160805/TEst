@@ -1,0 +1,128 @@
+@{
+    ViewData["Title"] = "Tổng quan";
+    var donCanXuLy = ViewBag.DonCanXuLy as IEnumerable<DonHang> ?? Enumerable.Empty<DonHang>();
+    object? donMoiView = ViewBag.DonMoiHomNay;
+    object? monCanXuLyView = ViewBag.MonCanXuLy;
+    object? donDangGiaoView = ViewBag.DonDangGiao;
+    object? doanhThuView = ViewBag.DoanhThuHomNay;
+    var donMoi = donMoiView is int v1 ? v1 : 0;
+    var monCanXuLy = monCanXuLyView is int v2 ? v2 : 0;
+    var donDangGiao = donDangGiaoView is int v3 ? v3 : 0;
+    var doanhThu = doanhThuView is decimal v4 ? v4 : 0m;
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    string StatusCode(DonHang order) => order.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    string StatusText(DonHang order) => order.TrangThaiDonHang?.TenTrangThai ?? "Chờ xác nhận";
+    string BadgeClass(string code) => code switch
+    {
+        "DANG_PHA" => "badge-making",
+        "DANG_GIAO" => "badge-shipping",
+        "HOAN_THANH" => "badge-done",
+        "DA_HUY" => "badge-danger",
+        _ => "badge-new"
+    };
+    decimal OrderTotal(DonHang order) => order.TongTienHang - order.TienGiamGia + order.PhiGiaoHang;
+}
+
+<div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+        <p class="mb-2 text-xs font-black uppercase tracking-[.18em] text-[#60746c]">Bảng điều khiển</p>
+        <h2 class="nv-page-title">Tổng quan ca làm</h2>
+    </div>
+    <a class="nv-primary-btn" asp-area="NhanVien" asp-controller="DonHang" asp-action="Index">
+        <i class="fa-solid fa-receipt" aria-hidden="true"></i>
+        Xem đơn hàng
+    </a>
+</div>
+
+<section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <article class="nv-stat-card p-5">
+        <div class="mb-4 flex items-center justify-between">
+            <span class="rounded-xl bg-[#e7f5ef] p-3 text-[#006241]"><i class="fa-solid fa-receipt" aria-hidden="true"></i></span>
+            <span class="nv-badge badge-new">Hôm nay</span>
+        </div>
+        <p class="text-sm font-bold text-[#60746c]">Đơn mới</p>
+        <p class="mt-1 text-3xl font-black">@donMoi</p>
+    </article>
+
+    <article class="nv-stat-card p-5">
+        <div class="mb-4 flex items-center justify-between">
+            <span class="rounded-xl bg-[#e0f2fe] p-3 text-[#075985]"><i class="fa-solid fa-mug-hot" aria-hidden="true"></i></span>
+            <span class="nv-badge badge-making">Cần xử lý</span>
+        </div>
+        <p class="text-sm font-bold text-[#60746c]">Món trong đơn mở</p>
+        <p class="mt-1 text-3xl font-black">@monCanXuLy</p>
+    </article>
+
+    <article class="nv-stat-card p-5">
+        <div class="mb-4 flex items-center justify-between">
+            <span class="rounded-xl bg-[#fff3cd] p-3 text-[#8a5a00]"><i class="fa-solid fa-truck-fast" aria-hidden="true"></i></span>
+            <span class="nv-badge badge-shipping">Giao hàng</span>
+        </div>
+        <p class="text-sm font-bold text-[#60746c]">Đơn đang giao</p>
+        <p class="mt-1 text-3xl font-black">@donDangGiao</p>
+    </article>
+
+    <article class="nv-stat-card p-5">
+        <div class="mb-4 flex items-center justify-between">
+            <span class="rounded-xl bg-[#e7f5ef] p-3 text-[#006241]"><i class="fa-solid fa-dollar-sign" aria-hidden="true"></i></span>
+            <span class="nv-badge badge-done">Doanh thu</span>
+        </div>
+        <p class="text-sm font-bold text-[#60746c]">Tạm tính hôm nay</p>
+        <p class="mt-1 text-3xl font-black">@Money(doanhThu)</p>
+    </article>
+</section>
+
+<section class="grid gap-6 xl:grid-cols-[1fr_22rem]">
+    <div class="nv-card p-5">
+        <div class="mb-4 flex items-center justify-between gap-3">
+            <h3 class="text-xl font-black uppercase">Đơn cần chú ý</h3>
+            <a class="text-sm font-black text-[#006241]" asp-area="NhanVien" asp-controller="DonHang" asp-action="Index">Xem tất cả</a>
+        </div>
+        <div class="nv-table-wrap">
+            <table class="nv-table">
+                <thead>
+                    <tr>
+                        <th>Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Trạng thái</th>
+                        <th>Tổng tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!donCanXuLy.Any())
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center font-bold text-[#60746c]">Không có đơn cần xử lý.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var donHang in donCanXuLy)
+                        {
+                            var code = StatusCode(donHang);
+                            <tr>
+                                <td class="font-black">#@donHang.MaDonHangCode</td>
+                                <td>
+                                    <p class="font-black">@donHang.TenNguoiNhan</p>
+                                    <p class="text-xs font-bold text-[#60746c]">@donHang.SoDienThoaiNhan</p>
+                                </td>
+                                <td><span class="nv-badge @BadgeClass(code)">@StatusText(donHang)</span></td>
+                                <td class="font-black">@Money(OrderTotal(donHang))</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <aside class="nv-card p-5">
+        <h3 class="mb-4 text-xl font-black uppercase">Việc trong ca</h3>
+        <div class="grid gap-3 text-sm font-bold text-[#60746c]">
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Kiểm tra đơn chờ xác nhận và chuyển sang đang pha.</div>
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Theo dõi tồn kho sản phẩm trong trang Sản phẩm.</div>
+            <div class="rounded-2xl bg-[#f7faf8] p-4">Cập nhật đơn hoàn thành để ghi nhận thanh toán.</div>
+        </div>
+    </aside>
+</section>

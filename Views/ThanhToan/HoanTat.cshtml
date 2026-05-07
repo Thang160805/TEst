@@ -1,0 +1,456 @@
+@model DonHang
+
+@{
+    ViewData["Title"] = $"Đơn hàng #{Model.MaDonHangCode}";
+    var fallbackImage = "https://www.pngall.com/wp-content/uploads/4/Starbucks-Coffee-PNG-Free-Download.png";
+    var statusCode = Model.TrangThaiDonHang?.MaTrangThaiCode ?? "CHO_XAC_NHAN";
+    var isCanceled = statusCode == "DA_HUY";
+    var canCancel = statusCode is not "DANG_GIAO" and not "HOAN_THANH" and not "DA_HUY";
+    var orderTotal = Model.TongTienHang - Model.TienGiamGia + Model.PhiGiaoHang;
+    var paymentMethod = Model.ThanhToan?.PhuongThucThanhToan ?? "TIEN_MAT";
+    var paymentStatus = Model.ThanhToan?.TrangThaiThanhToan ?? "CHO_THANH_TOAN";
+    var shippingStatus = Model.GiaoHang?.TrangThaiGiaoHang ?? (Model.HinhThucNhanHang == "TU_DEN_LAY" ? "TU_DEN_LAY" : "CHO_GIAO");
+    var orderSteps = new[] { "CHO_XAC_NHAN", "DANG_PHA", "DANG_GIAO", "HOAN_THANH" };
+    var currentStepIndex = Array.IndexOf(orderSteps, statusCode);
+    if (currentStepIndex < 0)
+    {
+        currentStepIndex = 0;
+    }
+
+    string Money(decimal value) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:N0}đ", value);
+    decimal LineTotal(ChiTietDonHang item) => (item.DonGia + item.TongTienTopping) * item.SoLuong;
+    string StatusText(string code) => code switch
+    {
+        "CHO_XAC_NHAN" => "Chờ xác nhận",
+        "DANG_PHA" => "Đang pha chế",
+        "DANG_GIAO" => "Đang giao",
+        "HOAN_THANH" => "Hoàn thành",
+        "DA_HUY" => "Đã hủy",
+        _ => code
+    };
+    string PaymentText(string code) => code switch
+    {
+        "TIEN_MAT" => "Thanh toán khi nhận hàng",
+        "CHUYEN_KHOAN" => "Chuyển khoản ngân hàng",
+        "MOMO" => "Ví Momo",
+        "VNPAY" => "VNPAY",
+        "ZALOPAY" => "ZaloPay",
+        "THE" => "Thẻ ngân hàng",
+        _ => code
+    };
+    string PaymentStatusText(string code) => code switch
+    {
+        "DA_THANH_TOAN" => "Đã thanh toán",
+        "DA_HUY" => "Đã hủy",
+        _ => "Chờ thanh toán"
+    };
+    string ShippingText(string code) => code switch
+    {
+        "TU_DEN_LAY" => "Tự đến lấy",
+        "DANG_GIAO" => "Đang giao",
+        "DA_GIAO" => "Đã giao",
+        "DA_HUY" => "Đã hủy",
+        _ => "Chờ giao"
+    };
+}
+
+@section Styles {
+    <style>
+        .complete-page {
+            position: relative;
+            isolation: isolate;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 10%, rgba(0, 168, 98, .24), transparent 28%),
+                radial-gradient(circle at 82% 22%, rgba(255, 255, 255, .1), transparent 22%),
+                linear-gradient(135deg, #001f1a 0%, #00130f 54%, #000806 100%);
+        }
+
+        .complete-page::before {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .024) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .018) 1px, transparent 1px);
+            background-size: 6.8rem 6.8rem;
+            mask-image: linear-gradient(to bottom, rgba(0, 0, 0, .58), transparent 78%);
+            content: "";
+        }
+
+        .complete-shell {
+            width: min(1180px, calc(100% - 2rem));
+            margin-inline: auto;
+        }
+
+        .complete-card {
+            border: 1px solid rgba(255, 255, 255, .86);
+            border-radius: 30px;
+            color: #061713;
+            background: linear-gradient(180deg, #fff 0%, #f8f7f4 100%);
+            box-shadow: 0 30px 86px rgba(0, 0, 0, .28);
+        }
+
+        .complete-title {
+            color: #fff;
+            font-size: clamp(2.65rem, 6.2vw, 6.2rem);
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: 0;
+            text-transform: uppercase;
+            text-shadow: 0 26px 80px rgba(0, 0, 0, .44);
+        }
+
+        .complete-green-btn,
+        .complete-light-btn {
+            display: inline-flex;
+            min-height: 3.1rem;
+            align-items: center;
+            justify-content: center;
+            gap: .6rem;
+            border: 0;
+            border-radius: 999px;
+            padding: .8rem 1.2rem;
+            font-size: .78rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            transition: transform .22s ease, box-shadow .22s ease, background .22s ease, color .22s ease;
+        }
+
+        .complete-green-btn {
+            color: #fff;
+            background: linear-gradient(135deg, #00754a, #006241);
+            box-shadow: 0 18px 40px rgba(0, 117, 74, .3);
+        }
+
+        .complete-light-btn {
+            color: #061713;
+            background: #fff;
+            box-shadow: 0 16px 34px rgba(0, 0, 0, .12);
+        }
+
+        .complete-green-btn:hover,
+        .complete-light-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: .5rem .85rem;
+            color: #006241;
+            background: #e7f5ef;
+            font-size: .72rem;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .status-pill.cancel {
+            color: #b91c1c;
+            background: #fee2e2;
+        }
+
+        .step-dot {
+            display: inline-flex;
+            width: 2.65rem;
+            height: 2.65rem;
+            align-items: center;
+            justify-content: center;
+            border-radius: 999px;
+            color: #6b7f77;
+            background: #eef5f1;
+            font-weight: 900;
+        }
+
+        .step-dot.done {
+            color: #fff;
+            background: #006241;
+        }
+
+        .item-row {
+            border: 1px solid rgba(0, 31, 24, .09);
+            border-radius: 1.25rem;
+            background: #fff;
+        }
+
+        .timeline-row {
+            border-left: 3px solid #dcebe4;
+            padding-left: 1rem;
+        }
+
+        .print-only {
+            display: none;
+        }
+
+        @@media print {
+            .main-header,
+            footer,
+            .no-print {
+                display: none !important;
+            }
+
+            .complete-page {
+                background: #fff !important;
+            }
+
+            .complete-title,
+            .complete-page * {
+                color: #061713 !important;
+                text-shadow: none !important;
+                box-shadow: none !important;
+            }
+
+            .complete-card {
+                border: 1px solid #d7dedb;
+            }
+
+            .print-only {
+                display: block;
+            }
+        }
+    </style>
+}
+
+<section class="complete-page min-h-screen pt-28">
+    <div class="complete-shell pb-24 pt-8">
+        <div class="mb-8 grid gap-7 lg:grid-cols-[1fr_25rem] lg:items-end">
+            <div>
+                <p class="mb-4 text-xs font-black uppercase tracking-[.34em] text-white/68">
+                    @(isCanceled ? "Đơn hàng đã hủy" : "Đặt hàng thành công")
+                </p>
+                <h1 class="complete-title">#@Model.MaDonHangCode</h1>
+                <p class="mt-5 max-w-2xl text-base font-semibold leading-8 text-white/76">
+                    @(isCanceled
+                        ? "Đơn hàng đã được cập nhật trạng thái hủy. Bạn vẫn có thể xem lại chi tiết và tiếp tục đặt món mới."
+                        : "Cảm ơn bạn đã đặt hàng. Cửa hàng sẽ xác nhận đơn, chuẩn bị món và cập nhật trạng thái tại đây.")
+                </p>
+            </div>
+
+            <section class="complete-card p-5">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-[.18em] text-[#6b7f77]">Tổng thanh toán</p>
+                        <p class="mt-2 text-3xl font-black text-[#00754a]">@Money(orderTotal)</p>
+                    </div>
+                    <span class="status-pill @(isCanceled ? "cancel" : "")">@StatusText(statusCode)</span>
+                </div>
+                <div class="no-print mt-5 grid grid-cols-2 gap-3">
+                    <button id="copy-order-code" class="complete-light-btn" type="button">
+                        <i class="fa-regular fa-copy" aria-hidden="true"></i>
+                        Copy mã
+                    </button>
+                    <button id="print-order" class="complete-light-btn" type="button">
+                        <i class="fa-solid fa-print" aria-hidden="true"></i>
+                        In đơn
+                    </button>
+                </div>
+            </section>
+        </div>
+
+        <div class="grid gap-7 lg:grid-cols-[1fr_25rem] lg:items-start">
+            <div class="grid gap-7">
+                <section class="complete-card p-5 sm:p-7">
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[.18em] text-[#00754a]">Theo dõi đơn</p>
+                            <h2 class="mt-2 text-2xl font-black uppercase">Trạng thái xử lý</h2>
+                        </div>
+                        <span class="status-pill @(isCanceled ? "cancel" : "")">@StatusText(statusCode)</span>
+                    </div>
+
+                    @if (isCanceled)
+                    {
+                        <div class="rounded-3xl bg-[#fff1f2] p-5 text-sm font-bold leading-7 text-[#991b1b]">
+                            Đơn hàng đã hủy. Lý do: @(string.IsNullOrWhiteSpace(Model.LyDoHuy) ? "Khách hàng yêu cầu hủy đơn." : Model.LyDoHuy)
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="grid gap-4 sm:grid-cols-4">
+                            @for (var i = 0; i < orderSteps.Length; i++)
+                            {
+                                var step = orderSteps[i];
+                                var done = i <= currentStepIndex;
+                                <div class="rounded-3xl bg-[#f0f7f3] p-4">
+                                    <span class="step-dot @(done ? "done" : "")">@(i + 1)</span>
+                                    <p class="mt-3 text-sm font-black uppercase">@StatusText(step)</p>
+                                </div>
+                            }
+                        </div>
+                    }
+                </section>
+
+                <section class="complete-card p-5 sm:p-7">
+                    <div class="mb-6 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-black uppercase tracking-[.18em] text-[#00754a]">Sản phẩm</p>
+                            <h2 class="mt-2 text-2xl font-black uppercase">Món đã đặt</h2>
+                        </div>
+                        <span class="rounded-full bg-[#e7f5ef] px-3 py-1 text-xs font-black text-[#00754a]">
+                            @Model.ChiTietDonHangs.Sum(item => item.SoLuong) món
+                        </span>
+                    </div>
+
+                    <div class="grid gap-3">
+                        @foreach (var item in Model.ChiTietDonHangs)
+                        {
+                            var image = string.IsNullOrWhiteSpace(item.SanPham?.HinhAnh) ? fallbackImage : item.SanPham!.HinhAnh;
+                            var toppingText = item.ChiTietDonHangToppings.Any()
+                                ? string.Join(", ", item.ChiTietDonHangToppings.Select(topping => $"{topping.TenTopping} x{topping.SoLuong}"))
+                                : "Không topping";
+
+                            <article class="item-row grid gap-4 p-4 sm:grid-cols-[5rem_1fr_auto] sm:items-center">
+                                <img class="h-20 w-20 rounded-2xl bg-[#f3eee9] object-contain p-2" src="@image" alt="@item.TenSanPham" />
+                                <div>
+                                    <h3 class="text-lg font-black uppercase">@item.TenSanPham</h3>
+                                    <p class="mt-1 text-sm font-bold text-[#6b7f77]">
+                                        Size @item.TenKichCo - Đường @item.MucDuong% - Đá @item.MucDa% - x@item.SoLuong
+                                    </p>
+                                    <p class="mt-1 text-xs font-semibold text-[#6b7f77]">@toppingText</p>
+                                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                                    {
+                                        <p class="mt-2 rounded-xl bg-[#eef5f1] px-3 py-2 text-xs font-bold text-[#061713]">@item.GhiChu</p>
+                                    }
+                                </div>
+                                <p class="text-lg font-black text-[#00754a]">@Money(LineTotal(item))</p>
+                            </article>
+                        }
+                    </div>
+                </section>
+
+                <section class="complete-card p-5 sm:p-7">
+                    <div class="mb-5">
+                        <p class="text-xs font-black uppercase tracking-[.18em] text-[#00754a]">Lịch sử</p>
+                        <h2 class="mt-2 text-2xl font-black uppercase">Cập nhật trạng thái</h2>
+                    </div>
+
+                    <div class="grid gap-4">
+                        @foreach (var history in Model.LichSuTrangThaiDonHangs.OrderByDescending(item => item.ThoiGianThayDoi))
+                        {
+                            <div class="timeline-row">
+                                <p class="text-sm font-black uppercase">@StatusText(history.TrangThaiDonHang?.MaTrangThaiCode ?? statusCode)</p>
+                                <p class="mt-1 text-sm font-bold text-[#6b7f77]">@history.ThoiGianThayDoi.ToString("HH:mm dd/MM/yyyy")</p>
+                                @if (!string.IsNullOrWhiteSpace(history.GhiChu))
+                                {
+                                    <p class="mt-2 text-sm font-semibold leading-6 text-[#061713]/70">@history.GhiChu</p>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <aside class="grid gap-7 lg:sticky lg:top-28">
+                <section class="complete-card p-5 sm:p-6">
+                    <h2 class="text-2xl font-black uppercase">Thông tin nhận hàng</h2>
+                    <div class="mt-5 grid gap-3 text-sm font-bold leading-6 text-[#6b7f77]">
+                        <p><span class="text-[#061713]">Người nhận:</span> @Model.TenNguoiNhan</p>
+                        <p><span class="text-[#061713]">Điện thoại:</span> @Model.SoDienThoaiNhan</p>
+                        <p><span class="text-[#061713]">Email:</span> @(string.IsNullOrWhiteSpace(Model.EmailNhan) ? "Chưa có" : Model.EmailNhan)</p>
+                        <p><span class="text-[#061713]">Hình thức:</span> @(Model.HinhThucNhanHang == "TU_DEN_LAY" ? "Tự đến lấy" : "Giao hàng")</p>
+                        <p><span class="text-[#061713]">Giao hàng:</span> @ShippingText(shippingStatus)</p>
+                        <p><span class="text-[#061713]">Địa chỉ:</span> @(string.IsNullOrWhiteSpace(Model.DiaChiDayDu) ? "Tự đến lấy hoặc chưa nhập địa chỉ" : Model.DiaChiDayDu)</p>
+                        @if (!string.IsNullOrWhiteSpace(Model.GhiChuKhachHang))
+                        {
+                            <p><span class="text-[#061713]">Ghi chú:</span> @Model.GhiChuKhachHang</p>
+                        }
+                    </div>
+                </section>
+
+                <section class="complete-card p-5 sm:p-6">
+                    <h2 class="text-2xl font-black uppercase">Thanh toán</h2>
+                    <div class="mt-5 grid gap-3 text-sm font-bold text-[#6b7f77]">
+                        <div class="flex justify-between gap-4">
+                            <span>Tiền hàng</span>
+                            <span class="text-[#061713]">@Money(Model.TongTienHang)</span>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span>Giảm giá</span>
+                            <span class="text-[#061713]">-@Money(Model.TienGiamGia)</span>
+                        </div>
+                        <div class="flex justify-between gap-4">
+                            <span>Phí giao hàng</span>
+                            <span class="text-[#061713]">@Money(Model.PhiGiaoHang)</span>
+                        </div>
+                        <div class="h-px bg-black/10"></div>
+                        <div class="flex justify-between gap-4 text-lg font-black text-[#061713]">
+                            <span>Tổng cộng</span>
+                            <span>@Money(orderTotal)</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 rounded-3xl bg-[#eef5f1] p-4 text-sm font-bold leading-6 text-[#061713]/72">
+                        <p><span class="font-black text-[#006241]">Phương thức:</span> @PaymentText(paymentMethod)</p>
+                        <p><span class="font-black text-[#006241]">Trạng thái:</span> @PaymentStatusText(paymentStatus)</p>
+                        @if (paymentMethod != "TIEN_MAT" && paymentStatus != "DA_THANH_TOAN" && !isCanceled)
+                        {
+                            <div class="mt-3 rounded-2xl bg-white p-3">
+                                <p class="font-black text-[#006241]">Thông tin thanh toán</p>
+                                <p class="mt-1">Nội dung: @Model.MaDonHangCode</p>
+                                <p>Ngân hàng: Vietcombank - 0123456789</p>
+                                <p>Chủ tài khoản: IM WEB BUILD COFFEE</p>
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <section class="complete-card no-print p-5 sm:p-6">
+                    <h2 class="text-2xl font-black uppercase">Thao tác</h2>
+                    <div class="mt-5 grid gap-3">
+                        <a class="complete-green-btn" asp-controller="Menu" asp-action="Index">
+                            <i class="fa-solid fa-mug-saucer" aria-hidden="true"></i>
+                            Tiếp tục mua
+                        </a>
+                        <a class="complete-light-btn" asp-controller="GioHang" asp-action="Index">
+                            <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                            Giỏ hàng
+                        </a>
+                    </div>
+
+                    @if (canCancel)
+                    {
+                        <form class="mt-5 grid gap-3" asp-controller="ThanhToan" asp-action="Huy" method="post">
+                            <input type="hidden" name="id" value="@Model.MaDonHang" />
+                            <input class="w-full rounded-2xl border border-black/10 px-4 py-3 text-sm font-bold outline-none focus:border-[#00754a]" name="lyDoHuy" maxlength="500" placeholder="Lý do hủy đơn" />
+                            <button class="complete-light-btn !text-red-700" type="submit">
+                                <i class="fa-regular fa-circle-xmark" aria-hidden="true"></i>
+                                Hủy đơn hàng
+                            </button>
+                        </form>
+                    }
+                </section>
+            </aside>
+        </div>
+
+        <p class="print-only mt-8 text-sm font-bold">Mã đơn: #@Model.MaDonHangCode - In lúc @DateTime.Now.ToString("HH:mm dd/MM/yyyy")</p>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const code = "@Model.MaDonHangCode";
+
+            const toast = (message) => {
+                if (typeof window.hienThongBao === "function") {
+                    window.hienThongBao(message);
+                }
+            };
+
+            document.getElementById("copy-order-code")?.addEventListener("click", async () => {
+                try {
+                    await navigator.clipboard.writeText(code);
+                    toast("Đã copy mã đơn hàng.");
+                } catch {
+                    toast("Không thể copy mã đơn.");
+                }
+            });
+
+            document.getElementById("print-order")?.addEventListener("click", () => {
+                window.print();
+            });
+        })();
+    </script>
+}
